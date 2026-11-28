@@ -3,9 +3,28 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>고대언</title>
+    <title>고대언 | 처음부터 끝까지</title>
+    <meta name="description" content="싱어송라이터 고대언의 정규 1집 프로젝트 「처음부터 끝까지」 소개와 열 곡의 아카이브.">
+    <meta property="og:title" content="고대언 | 처음부터 끝까지">
+    <meta property="og:description" content="싱어송라이터 고대언의 정규 1집 프로젝트 「처음부터 끝까지」 소개와 열 곡의 아카이브.">
+    <meta property="og:image" content="https://godaeeon.github.io/images/og-image.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="고대언의 〈코 끝이 닿기 전에〉 앨범아트">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://godaeeon.github.io/">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="고대언 | 처음부터 끝까지">
+    <meta name="twitter:description" content="싱어송라이터 고대언의 정규 1집 프로젝트 「처음부터 끝까지」 소개와 열 곡의 아카이브.">
+    <meta name="twitter:image" content="https://godaeeon.github.io/images/og-image.jpg">
+    <meta name="twitter:image:alt" content="고대언의 〈코 끝이 닿기 전에〉 앨범아트">
+    <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
+    <link rel="icon" href="favicon-32x32.png" type="image/png" sizes="32x32">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png" sizes="180x180">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.css">
     <link rel="stylesheet" href="style.css">
+    <script src="lyrics.js" defer></script>
+    <script src="lyric-connections.js" defer></script>
     <script src="script.js" defer></script>
 </head>
 <body>
@@ -25,7 +44,7 @@
 
     <main>
         <section id="music" aria-label="Music">
-            <div class="orbit is-introducing">
+            <div class="orbit">
                 <svg class="ring" aria-hidden="true" focusable="false">
                     <defs>
                         <linearGradient id="ring-silver" x1="0%" y1="76%" x2="100%" y2="24%">
@@ -57,26 +76,65 @@
         </section>
 
         <section id="track-detail" class="detail" aria-labelledby="detail-title" hidden>
-            <button id="close-detail" type="button">닫기</button>
-            <div id="detail-cover" class="detail-cover">
-                <img id="detail-image" alt="" decoding="async" hidden>
-                <span id="detail-number" aria-label="앨범커버 자리표시자"></span>
-                <span id="detail-status" class="cover-status" hidden>UNRELEASED</span>
+            <div class="booklet-top">
+                <a class="booklet-back" href="#music"><span class="booklet-back-arrow" aria-hidden="true">←</span> Back to Album</a>
+                <span id="detail-count"></span>
             </div>
-            <div>
+            <div class="booklet-heading">
                 <div class="metadata">
                     <span id="detail-story"></span>
                     <span id="detail-catalog"></span>
                 </div>
                 <h2 id="detail-title" tabindex="-1"></h2>
-                <div id="detail-public-info" hidden>
-                    <h3>가사</h3>
-                    <p id="detail-lyrics"></p>
-                    <h3>발매 정보</h3>
-                    <p id="detail-release"></p>
-                </div>
             </div>
+            <div class="booklet-spread">
+                <div>
+                    <div id="detail-artwork" class="booklet-artwork">
+                        <div id="detail-cover" class="detail-cover">
+                            <img id="detail-preview-image" alt="" decoding="async" hidden>
+                            <img id="detail-image" alt="" decoding="async" hidden>
+                            <span id="detail-number" aria-label="앨범커버 자리표시자"></span>
+                            <span id="detail-status" class="cover-status" hidden>UNRELEASED</span>
+                        </div>
+                    </div>
+                    <div id="detail-release-info" class="booklet-release" hidden>
+                        <div id="detail-release-meta" class="booklet-release-meta" hidden>
+                            <time id="detail-release" hidden></time>
+                            <span id="detail-duration" hidden></span>
+                        </div>
+                        <a id="detail-apple-music" class="booklet-apple-link" target="_blank" rel="noopener noreferrer" hidden>
+                            <img src="images/apple-music-listen-white.svg" alt="Listen on Apple Music">
+                            <span class="booklet-external-arrow" aria-hidden="true">↗</span>
+                        </a>
+                    </div>
+                </div>
+                <section id="detail-credits" class="booklet-credits" aria-labelledby="credit-heading" hidden>
+                    <h3 id="credit-heading">[Credit]</h3>
+                    <div id="credit-groups"></div>
+                </section>
+            </div>
+            <section id="detail-lyrics-section" class="booklet-lyrics" aria-labelledby="lyrics-heading" hidden>
+                <h3 id="lyrics-heading">[Lyrics]</h3>
+                <div id="detail-lyrics"></div>
+            </section>
+            <nav class="booklet-nav" aria-label="이야기 탐색">
+                <a id="previous-story" class="booklet-story">
+                    <span><span aria-hidden="true">←</span> Previous Story</span>
+                    <span class="booklet-thumbnail"></span>
+                    <span class="booklet-story-title"></span>
+                </a>
+                <div class="booklet-index">
+                    <div class="booklet-index-orbit" role="group" aria-label="트랙 선택"></div>
+                    <a class="booklet-index-link" href="#music">Album Index</a>
+                </div>
+                <a id="next-story" class="booklet-story">
+                    <span>Next Story <span aria-hidden="true">→</span></span>
+                    <span class="booklet-thumbnail"></span>
+                    <span class="booklet-story-title"></span>
+                </a>
+            </nav>
         </section>
     </main>
+    <div id="lyric-popover" class="lyric-popover" role="group" aria-label="연결 가사" inert></div>
 </body>
 </html>

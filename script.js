@@ -1,15 +1,54 @@
 // 미공개곡에는 공개용 블러 파일명만 넣습니다. 발매 시 released와 cover를 변경합니다.
 const tracks = [
-    { story: "첫 번째 이야기", title: "시도 때도 없이", catalog: "EON-001", released: true, cover: "EON-001.webp" },
-    { story: "두 번째 이야기", title: "코 끝이 닿기 전에", catalog: "EON-002", released: true, cover: "EON-002.webp" },
+    { story: "첫 번째 이야기", title: "시도 때도 없이", catalog: "EON-001", released: true, cover: "EON-001.webp",
+        releaseDate: "2026-03-20", duration: "05:15", englishTitle: "105",
+        isrc: "KRMIM2620597", uci: "uci:i500-1000017746968.100090642181-1",
+        platforms: {
+            "Apple Music": "https://music.apple.com/us/album/105-single/1885774269",
+            Bugs: "https://music.bugs.co.kr/album/20797535",
+        } },
+    { story: "두 번째 이야기", title: "코 끝이 닿기 전에", catalog: "EON-002", released: true, cover: "EON-002.webp",
+        releaseDate: "2025-06-03", duration: "05:26", englishTitle: "The Moment Before",
+        isrc: "KRMIM2531720", uci: "uci:i500-1000015559179.100083684431-1",
+        platforms: {
+            "Apple Music": "https://music.apple.com/us/album/the-moment-before-single/1816144277",
+            Bugs: "https://music.bugs.co.kr/album/20728864",
+        } },
     { story: "세 번째 이야기", title: "너무 밝아", catalog: "EON-003", released: false, cover: "EON-003-blurred.webp", instrumental: true },
-    { story: "네 번째 이야기", title: "끓는점", catalog: "EON-004", released: true, cover: "EON-004.webp" },
-    { story: "다섯 번째 이야기", title: "당신의 꽃말", catalog: "EON-005", released: true, cover: "EON-005.webp" },
+    { story: "네 번째 이야기", title: "끓는점", catalog: "EON-004", released: true, cover: "EON-004.webp",
+        releaseDate: "2025-03-17", duration: "07:01", englishTitle: "Boiling Point",
+        isrc: "KRMIM2515912", uci: "uci:i500-1000014942735.100081528441-1",
+        platforms: {
+            "Apple Music": "https://music.apple.com/us/album/boiling-point-single/1801705479",
+            Bugs: "https://music.bugs.co.kr/album/20711668",
+            Genie: "https://genie.co.kr/detail/albumInfo?axnm=86077348",
+        } },
+    { story: "다섯 번째 이야기", title: "당신의 꽃말", catalog: "EON-005", released: true, cover: "EON-005.webp",
+        releaseDate: "2025-04-02", duration: "04:42", englishTitle: "Floriography Of You",
+        isrc: "KRMIM2520318", uci: "uci:i500-1000015000165.100081722325-1",
+        platforms: {
+            "Apple Music": "https://music.apple.com/us/album/floriography-of-you-single/1804817582",
+            Bugs: "https://music.bugs.co.kr/track/33488355",
+        } },
     { story: "여섯 번째 이야기", title: "너의 패배", catalog: "EON-006", released: false, cover: "EON-006-blurred.webp" },
     { story: "일곱 번째 이야기", title: "마침표", catalog: "EON-007", released: false, cover: "EON-007-blurred.webp" },
-    { story: "여덟 번째 이야기", title: "확실하진 않지만", catalog: "EON-008", released: true, cover: "EON-008.webp" },
+    { story: "여덟 번째 이야기", title: "확실하진 않지만", catalog: "EON-008", released: true, cover: "EON-008.webp",
+        releaseDate: "2025-04-25", duration: "04:39", englishTitle: "Not Sure",
+        isrc: "KRMIM2524904", uci: "uci:i500-1000015238635.100082685349-1",
+        platforms: {
+            "Apple Music": "https://music.apple.com/us/album/not-sure-single/1809935734",
+            Bugs: "https://music.bugs.co.kr/album/20721632",
+            Genie: "https://www.genie.co.kr/detail/songInfo?xgnm=109897322",
+        } },
     { story: "아홉 번째 이야기", title: "삐가리", catalog: "EON-009", released: false, cover: "EON-009-blurred.webp" },
-    { story: "열 번째 이야기", title: "사랑한다는 말을", catalog: "EON-010", released: true, cover: "EON-010.webp" },
+    { story: "열 번째 이야기", title: "사랑한다는 말을", catalog: "EON-010", released: true, cover: "EON-010.webp",
+        releaseDate: "2023-05-20", duration: "04:00", englishTitle: "Saying I love you",
+        isrc: "KRMIM2351517", uci: "uci:i500-1000010382744.100068030213-1",
+        platforms: {
+            "Apple Music": "https://music.apple.com/us/album/saying-i-love-you-single/1688338485",
+            Bugs: "https://music.bugs.co.kr/album/20566593",
+            YouTube: "https://www.youtube.com/watch?v=bp-m_6pptsE",
+        }, omitCredits: ["Bass", "Drum"] },
 ];
 
 const trackList = document.querySelector("#tracks");
@@ -23,13 +62,15 @@ const baseAngles = Object.freeze(tracks.map((_, index) => (index + .5) * baseGap
 const detail = document.querySelector("#track-detail");
 const detailTitle = document.querySelector("#detail-title");
 const detailImage = document.querySelector("#detail-image");
+const detailPreviewImage = document.querySelector("#detail-preview-image");
 const detailNumber = document.querySelector("#detail-number");
-let selectedButton = null;
 let hoveredItem = null;
 let focusedItem = null;
 let previewedItem = null;
 let hoverReset;
 let selectingPointer = null;
+let suppressRestoredHover = false;
+let restoringTrackFocus = false;
 let albumIntroOpen = false;
 let albumIntroPinned = false;
 let albumIntroPointer = null;
@@ -83,6 +124,13 @@ function isInPreviewGap(event) {
 
 function handleHoverMove(event) {
     if (event.pointerType !== "mouse" || selectingPointer !== null || albumIntroPointer !== null) return;
+
+    if (suppressRestoredHover) {
+        suppressRestoredHover = false;
+        if (albumIntroTrigger.contains(event.target) && !orbit.classList.contains("is-introducing")) {
+            setAlbumIntro(true);
+        }
+    }
 
     const target = event.target.closest?.(".track, .is-previewed .preview");
     if (target && music.contains(target)) {
@@ -161,7 +209,8 @@ function scheduleAlbumIntroClose() {
 
 for (const area of [albumIntroTrigger, albumIntroPanel]) {
     area.addEventListener("pointerenter", (event) => {
-        if (event.pointerType === "mouse" && !orbit.classList.contains("is-introducing")) {
+        if (event.pointerType === "mouse" && !suppressRestoredHover
+            && !orbit.classList.contains("is-introducing")) {
             setAlbumIntro(true);
         }
     });
@@ -229,24 +278,17 @@ orbit.addEventListener("animationend", (event) => {
     if (event.animationName === "music-title-in") stopMusicIntro();
 });
 window.addEventListener("pageshow", (event) => {
-    if (event.persisted && detail.hidden) playMusicIntro();
+    if (event.persisted && detail.hidden) suppressRestoredHover = true;
 });
-window.addEventListener("pagehide", stopMusicIntro);
+window.addEventListener("pagehide", () => {
+    stopMusicIntro();
+    resetTrackPreview();
+    setAlbumIntro(false);
+});
 reducedMusicMotion.addEventListener("change", () => {
     if (reducedMusicMotion.matches) stopMusicIntro();
 });
 
-
-function closeDetail({ restoreFocus = true } = {}) {
-    if (!selectedButton) return;
-
-    const button = selectedButton;
-    selectedButton = null;
-    button.setAttribute("aria-expanded", "false");
-    detail.hidden = true;
-    if (restoreFocus) button.focus();
-    playMusicIntro();
-}
 
 function loadCover(image, placeholder, number, track, variant) {
     placeholder.textContent = number;
@@ -261,6 +303,8 @@ function loadCover(image, placeholder, number, track, variant) {
     }
 
     image.onload = () => {
+        if (image.currentSrc && image.currentSrc !== image.src) return;
+
         image.hidden = false;
         placeholder.hidden = true;
     };
@@ -268,38 +312,250 @@ function loadCover(image, placeholder, number, track, variant) {
     if (image.complete && image.naturalWidth) image.onload();
 }
 
-function openDetail(button, number, track) {
-    if (selectedButton === button) {
-        closeDetail();
-        return;
+// 가사는 lyrics.js에서 관리합니다. 발매 정보는 트랙의 releaseDate (YYYY-MM-DD), platforms를 사용합니다.
+// platforms는 아래 이름을 키로 하고 공식 HTTPS 링크를 값으로 사용합니다.
+const creditGroups = [
+    ["Lyric", "Composed", "Produced"],
+    ["Vocal", "Guitar", "Bass", "Keyboard", "Drum"],
+    ["Mixed", "Mastered"],
+    ["Artwork"],
+];
+const trackButtons = [];
+let routeIndex = null;
+let requestedIndex;
+let requestedLyric;
+let activePageTransition;
+let routeVersion = 0;
+let replayIntroForRoute = false;
+
+function trackNumber(index) {
+    return String(index + 1).padStart(2, "0");
+}
+
+function trackHash(index) {
+    return "#track/" + trackNumber(index);
+}
+
+function readTrackRoute() {
+    const match = /^#track\/(\d{2})(?:\/lyrics\/([a-z0-9-]+))?$/.exec(location.hash);
+    const index = match ? Number(match[1]) - 1 : -1;
+    const valid = index >= 0 && index < tracks.length;
+    return { index: valid ? index : null, lyric: valid ? match[2] : undefined };
+}
+
+
+function renderCredits(track) {
+    const section = document.querySelector("#detail-credits");
+    const groups = document.querySelector("#credit-groups");
+    groups.replaceChildren();
+    section.hidden = track.showCredits === false;
+    if (section.hidden) return;
+
+    const omitted = track.omitCredits || [];
+    for (const group of creditGroups) {
+        const lines = group.filter((role) => !omitted.includes(role));
+        if (!lines.length) continue;
+
+        const paragraph = document.createElement("p");
+        paragraph.textContent = lines.map((role) => role + " by 고대언").join("\n");
+        groups.append(paragraph);
     }
+}
 
-    setAlbumIntro(false);
-    stopMusicIntro();
-    selectedButton?.setAttribute("aria-expanded", "false");
-    selectedButton = button;
-    button.setAttribute("aria-expanded", "true");
+function renderRelease(track) {
+    const date = track.released ? track.releaseDate : "";
+    const duration = track.released ? track.duration : "";
+    const url = track.released ? track.platforms?.["Apple Music"] : "";
+    const release = document.querySelector("#detail-release");
+    const runtime = document.querySelector("#detail-duration");
+    const link = document.querySelector("#detail-apple-music");
 
+    release.textContent = date?.replaceAll("-", ".") || "";
+    release.dateTime = date || "";
+    release.hidden = !date;
+    runtime.textContent = duration || "";
+    runtime.hidden = !duration;
+    document.querySelector("#detail-release-meta").hidden = !date && !duration;
+
+    if (url) {
+        link.href = url;
+    } else {
+        link.removeAttribute("href");
+    }
+    link.hidden = !url;
+    document.querySelector("#detail-release-info").hidden = !date && !duration && !url;
+}
+
+function renderStoryLink(selector, index) {
+    const link = document.querySelector(selector);
+    const track = tracks[index];
+    const thumbnail = link.querySelector(".booklet-thumbnail");
+    const image = document.createElement("img");
+    const placeholder = document.createElement("span");
+    image.alt = "";
+    image.decoding = "async";
+    link.href = trackHash(index);
+    link.querySelector(".booklet-story-title").textContent = track.title;
+    thumbnail.classList.toggle("is-unreleased", !track.released);
+    thumbnail.replaceChildren(image, placeholder);
+    loadCover(image, placeholder, trackNumber(index), track, "thumbnail");
+}
+
+function renderBooklet(index) {
+    const track = tracks[index];
+    const number = trackNumber(index);
+    document.querySelector("#detail-count").textContent = number + " / " + tracks.length;
     document.querySelector("#detail-story").textContent = track.story;
     document.querySelector("#detail-catalog").textContent = track.catalog;
     detailTitle.textContent = track.title;
+    document.querySelector("#detail-artwork").classList.toggle("is-released", track.released);
     document.querySelector("#detail-cover").classList.toggle("is-unreleased", !track.released);
     document.querySelector("#detail-status").hidden = track.released;
-    document.querySelector("#detail-public-info").hidden = !track.released;
-    detailImage.alt = track.released
-        ? `${track.title} 앨범커버`
-        : `${track.title} 앨범커버 미리보기`;
+    detailImage.alt = track.title + (track.released ? " 앨범커버" : " 앨범커버 미리보기");
+    loadCover(detailPreviewImage, detailNumber, number, track, "thumbnail");
     loadCover(detailImage, detailNumber, number, track, "detail");
-    if (track.released) {
-        document.querySelector("#detail-lyrics").textContent =
-            track.instrumental ? "연주곡" : (track.lyrics || "미등록");
-        document.querySelector("#detail-release").textContent = track.release || "미등록";
-    }
 
-    detail.hidden = false;
-    detailTitle.focus({ preventScroll: true });
-    detail.scrollIntoView({ block: "start" });
+    lyricConnections.render(track, index);
+    renderCredits(track);
+    renderRelease(track);
+    renderStoryLink("#previous-story", (index + tracks.length - 1) % tracks.length);
+    renderStoryLink("#next-story", (index + 1) % tracks.length);
+    const dots = document.querySelector(".booklet-index-orbit").children;
+    for (const [dotIndex, dot] of Array.from(dots).entries()) {
+        if (dotIndex === index) dot.setAttribute("aria-current", "page");
+        else dot.removeAttribute("aria-current");
+    }
+    document.querySelector(".booklet-index-link").setAttribute("aria-label", number + "번 트랙에서 Album Index로 돌아가기");
 }
+
+function resetTrackPreview() {
+    cancelHoverReset();
+    hoveredItem = null;
+    focusedItem = null;
+    selectingPointer = null;
+    updatePreview();
+}
+
+function showRoute(index, direction, animate, lyric, savedScroll, lyricNavigation, sharedLyric) {
+    suppressRestoredHover = index === null && routeIndex !== null;
+    routeIndex = index;
+    resetTrackPreview();
+    setAlbumIntro(false);
+    stopMusicIntro();
+    detail.classList.remove("booklet-enter", "booklet-previous", "booklet-next", "booklet-lyric-route");
+
+    if (index === null) {
+        detail.hidden = true;
+        music.hidden = false;
+        window.scrollTo({ top: 0, behavior: "instant" });
+    } else {
+        music.hidden = true;
+        renderBooklet(index);
+        detail.hidden = false;
+        if (!lyricConnections.prepareVisit(lyric, savedScroll)) window.scrollTo({ top: 0, behavior: "instant" });
+        if (animate) {
+            void detail.offsetWidth;
+            if (lyricNavigation) {
+                if (!sharedLyric) detail.classList.add("booklet-lyric-route");
+            } else {
+                detail.classList.add("booklet-enter");
+                if (direction) detail.classList.add("booklet-" + direction);
+            }
+        }
+        detailTitle.focus({ preventScroll: true });
+    }
+}
+
+function routeToHash({ initial = false, replayIntro = false, restoreScroll = false, lyricSource } = {}) {
+    const { index, lyric } = readTrackRoute();
+    if (requestedIndex === index && requestedLyric === lyric) {
+        if (index === null && replayIntro) {
+            if (activePageTransition) replayIntroForRoute = true;
+            else playMusicIntro();
+        }
+        return;
+    }
+    requestedIndex = index;
+    requestedLyric = lyric;
+    const savedScroll = restoreScroll ? history.state?.lyricScroll : undefined;
+    replayIntroForRoute = index === null && replayIntro;
+    const version = ++routeVersion;
+    activePageTransition?.skipTransition();
+    document.querySelectorAll(".shared-booklet-cover, .shared-lyric-expression").forEach((element) =>
+        element.classList.remove("shared-booklet-cover", "shared-lyric-expression"));
+
+    const previous = routeIndex;
+    const detailCover = document.querySelector("#detail-cover");
+    const entering = previous === null && index !== null;
+    const leaving = previous !== null && index === null;
+    const direction = previous !== null && index !== null && previous !== index
+        ? (index === (previous + tracks.length - 1) % tracks.length ? "previous" : "next")
+        : "";
+    const animate = !initial && !reducedMusicMotion.matches;
+    const supportsTransition = typeof document.startViewTransition === "function";
+    const shared = animate && (entering || leaving) && supportsTransition;
+    const lyricNavigation = Boolean(lyricSource?.isConnected && previous !== null && index !== null);
+    const sharedLyric = animate && lyricNavigation && Boolean(lyric) && supportsTransition;
+    document.documentElement.classList.toggle("is-lyric-transition", sharedLyric);
+    document.documentElement.classList.toggle("booklet-returning", shared && leaving);
+    const update = () => {
+        if (version !== routeVersion) return;
+        lyricConnections.clear();
+        if (index !== previous || initial) showRoute(index, direction, animate, lyric, savedScroll, lyricNavigation, sharedLyric);
+        else lyricConnections.prepareVisit(lyric, savedScroll);
+        if (sharedLyric) lyricConnections.sharedExpression()?.classList.add("shared-lyric-expression");
+        if (shared) {
+            const destination = entering ? detailCover : trackButtons[previous].querySelector(".track-cover");
+            destination.classList.add("shared-booklet-cover");
+        }
+    };
+    const finish = () => {
+        if (version !== routeVersion) return;
+        document.querySelectorAll(".shared-booklet-cover, .shared-lyric-expression").forEach((element) =>
+        element.classList.remove("shared-booklet-cover", "shared-lyric-expression"));
+        activePageTransition = undefined;
+        document.documentElement.classList.remove("booklet-returning", "is-lyric-transition");
+        if (index === null) {
+            if (previous !== null) {
+                restoringTrackFocus = true;
+                trackButtons[previous].focus({ preventScroll: true });
+                restoringTrackFocus = false;
+            }
+            if (replayIntroForRoute) {
+                replayIntroForRoute = false;
+                playMusicIntro();
+            }
+        } else if (lyric && !Number.isFinite(savedScroll)) {
+            // Reveal the emphasis after the booklet transition has settled.
+            requestAnimationFrame(() => {
+                const animations = detail.getAnimations();
+                Promise.allSettled(animations.map((animation) => animation.finished)).then(() => {
+                    if (version === routeVersion) lyricConnections.showHighlight();
+                });
+            });
+        }
+    };
+
+    if (shared || sharedLyric) {
+        if (sharedLyric) {
+            lyricSource.classList.add("shared-lyric-expression");
+        } else {
+            const origin = entering ? trackButtons[index].querySelector(".track-cover") : detailCover;
+            origin.classList.add("shared-booklet-cover");
+        }
+        activePageTransition = document.startViewTransition(update);
+        activePageTransition.finished.then(finish, finish);
+    } else {
+        update();
+        finish();
+    }
+}
+
+function navigateTo(hash, options) {
+    if (location.hash !== hash) history.pushState(null, "", hash);
+    routeToHash(options);
+}
+
 
 function createPreview(track) {
     const preview = document.createElement("div");
@@ -335,7 +591,6 @@ tracks.forEach((track, index) => {
     const statusLabel = track.released ? "" : ", 미공개";
     button.setAttribute("aria-label", `${track.story}, ${track.title}, ${track.catalog}${statusLabel}`);
     button.setAttribute("aria-controls", detail.id);
-    button.setAttribute("aria-expanded", "false");
 
     const cover = document.createElement("span");
     cover.className = "track-cover";
@@ -351,7 +606,7 @@ tracks.forEach((track, index) => {
     loadCover(image, placeholder, number, track, "thumbnail");
 
     button.addEventListener("focus", () => {
-        if (!button.matches(":focus-visible")) return;
+        if (restoringTrackFocus || !button.matches(":focus-visible")) return;
 
         focusedItem = item;
         setAlbumIntro(false);
@@ -363,7 +618,8 @@ tracks.forEach((track, index) => {
         focusedItem = null;
         updatePreview();
     });
-    button.addEventListener("click", () => openDetail(button, number, track));
+    button.addEventListener("click", () => navigateTo(trackHash(index)));
+    trackButtons.push(button);
 
     cover.append(art);
     if (!track.released) {
@@ -543,18 +799,57 @@ logoLink.addEventListener("pointerleave", (event) => {
     dissolveLogoMessage();
 });
 
-function returnToMusic() {
-    if (selectedButton) {
-        closeDetail({ restoreFocus: false });
+function returnToMusic(event) {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    replayIntroForRoute = false;
+    if (requestedIndex === null) {
+        window.scrollTo({ top: 0, behavior: "instant" });
     } else {
-        playMusicIntro();
+        navigateTo("#music");
     }
 }
 
-logoLink.addEventListener("click", returnToMusic);
-document.querySelector('nav a[href="#music"]').addEventListener("click", returnToMusic);
-playMusicIntro();
-document.querySelector("#close-detail").addEventListener("click", () => closeDetail());
+function restartMusicFromLogo(event) {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    if (requestedIndex === null) {
+        resetTrackPreview();
+        window.scrollTo({ top: 0, behavior: "instant" });
+        routeToHash({ replayIntro: true });
+    } else {
+        navigateTo("#music", { replayIntro: true });
+    }
+}
+
+const miniOrbit = document.querySelector(".booklet-index-orbit");
+tracks.forEach((track, index) => {
+    const dot = document.createElement("a");
+    dot.className = "booklet-index-dot";
+    dot.href = trackHash(index);
+    dot.setAttribute("aria-label", trackNumber(index) + "번 트랙 " + track.title);
+    dot.style.setProperty("--track-angle", `${baseAngles[index]}deg`);
+    miniOrbit.append(dot);
+});
+for (const link of document.querySelectorAll('a[href="#music"]')) {
+    link.addEventListener("click", link === logoLink ? restartMusicFromLogo : returnToMusic);
+}
+document.querySelector(".booklet-nav").addEventListener("click", (event) => {
+    const link = event.target.closest('a[href^="#track/"]');
+    if (!link || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+
+    event.preventDefault();
+    navigateTo(link.getAttribute("href"));
+});
+window.addEventListener("hashchange", () => routeToHash());
+window.addEventListener("popstate", () => routeToHash({ restoreScroll: true }));
 detail.addEventListener("keydown", (event) => {
-    if (event.key === "Escape") closeDetail();
+    if (event.key === "Escape") navigateTo("#music");
+});
+const lyricConnections = createLyricConnections(tracks, trackLyrics, navigateTo, loadCover);
+const navigationType = performance.getEntriesByType("navigation")[0]?.type;
+routeToHash({
+    initial: true,
+    replayIntro: navigationType !== "back_forward",
+    restoreScroll: navigationType === "back_forward",
 });
