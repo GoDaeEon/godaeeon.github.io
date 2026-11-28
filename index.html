@@ -1,33 +1,82 @@
-
 <!DOCTYPE html>
 <html lang="ko">
-
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>고대언</title>
-
-    <style>
-        body {
-            margin: 0;
-            min-height: 100vh;
-            background-color: black;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-        }
-
-        h1 {
-            font-family: Arial, sans-serif;
-            font-size: 80px;
-            color: white;
-            margin: 0;
-        }
-    </style>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.css">
+    <link rel="stylesheet" href="style.css">
+    <script src="script.js" defer></script>
 </head>
-
 <body>
-    <h1>고대언</h1>
-</body>
+    <header>
+        <h1 id="artist">
+            <a class="artist-logo" href="#music">
+                <img src="images/logo/고대언%20로고.png" alt="고대언" width="8000" height="2976">
+            </a>
+            <span class="logo-message" aria-hidden="true"></span>
+            <canvas class="logo-particles" aria-hidden="true" hidden></canvas>
+        </h1>
+        <nav aria-label="주 메뉴">
+            <a href="#music" aria-current="page">Music</a>
+            <span aria-disabled="true">About</span>
+        </nav>
+    </header>
 
+    <main>
+        <section id="music" aria-label="Music">
+            <div class="orbit is-introducing">
+                <svg class="ring" aria-hidden="true" focusable="false">
+                    <defs>
+                        <linearGradient id="ring-silver" x1="0%" y1="76%" x2="100%" y2="24%">
+                            <stop offset="0%" stop-color="#e5e5e5" stop-opacity=".13"/>
+                            <stop offset="17%" stop-color="#dbdbdb" stop-opacity=".10"/>
+                            <stop offset="35%" stop-color="#e7e7e7" stop-opacity=".19"/>
+                            <stop offset="56%" stop-color="#f0f0f0" stop-opacity=".35"/>
+                            <stop offset="76%" stop-color="#ebebeb" stop-opacity=".27"/>
+                            <stop offset="100%" stop-color="#e5e5e5" stop-opacity=".14"/>
+                        </linearGradient>
+                    </defs>
+                    <g class="ring-flow">
+                        <circle cx="50%" cy="50%" r="50%" stroke="url(#ring-silver)" vector-effect="non-scaling-stroke"/>
+                    </g>
+                    <circle class="ring-draw" cx="50%" cy="50%" r="50%" pathLength="100"/>
+                </svg>
+                <div class="album-heading">
+                    <p><span>고대언 1집</span></p>
+                    <h2><span>처음부터 끝까지</span></h2>
+                    <button class="album-intro-trigger" type="button" aria-label="처음부터 끝까지 앨범 소개"
+                        aria-expanded="false" aria-controls="album-intro"></button>
+                </div>
+                <div id="album-intro" class="album-intro" aria-hidden="true">
+                    <p>싱어송라이터 고대언의 정규 1집 「처음부터 끝까지」는 2020년부터 현재까지 진행 중인 프로젝트로, 개별 싱글로 발매되는 10곡이 모여 하나의 정규 앨범을 이룹니다.</p>
+                    <p>한 남자와 한 여자의 만남부터 사랑, 이별과 그 이후까지의 이야기가 시간의 흐름에 따라 이어지며, 처음과 끝은 서로 연결됩니다.</p>
+                </div>
+                <ol id="tracks" aria-label="트랙 목록"></ol>
+            </div>
+        </section>
+
+        <section id="track-detail" class="detail" aria-labelledby="detail-title" hidden>
+            <button id="close-detail" type="button">닫기</button>
+            <div id="detail-cover" class="detail-cover">
+                <img id="detail-image" alt="" decoding="async" hidden>
+                <span id="detail-number" aria-label="앨범커버 자리표시자"></span>
+                <span id="detail-status" class="cover-status" hidden>UNRELEASED</span>
+            </div>
+            <div>
+                <div class="metadata">
+                    <span id="detail-story"></span>
+                    <span id="detail-catalog"></span>
+                </div>
+                <h2 id="detail-title" tabindex="-1"></h2>
+                <div id="detail-public-info" hidden>
+                    <h3>가사</h3>
+                    <p id="detail-lyrics"></p>
+                    <h3>발매 정보</h3>
+                    <p id="detail-release"></p>
+                </div>
+            </div>
+        </section>
+    </main>
+</body>
 </html>
