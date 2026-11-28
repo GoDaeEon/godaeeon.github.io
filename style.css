@@ -951,13 +951,192 @@ button {
     }
 }
 
-@media (max-width: 620px) {
+.is-page-hidden :is(.ring-flow, .ring-draw),
+.is-page-hidden .track-disc::before {
+    animation-play-state: paused;
+}
+
+@media (max-width: 1023px) {
+    :root {
+        --mobile-gutter: 20px;
+        --mobile-left: max(var(--mobile-gutter), env(safe-area-inset-left));
+        --mobile-right: max(var(--mobile-gutter), env(safe-area-inset-right));
+    }
+
+    header {
+        padding: calc(8px + env(safe-area-inset-top)) var(--mobile-right) 8px var(--mobile-left);
+    }
+
+    .artist-logo,
+    header nav > * {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 44px;
+    }
+
+    .artist-logo {
+        width: clamp(74px, 15vw, 96px);
+    }
+
+    header nav {
+        gap: clamp(10px, 2.5vw, 26px);
+        font-size: 14px;
+    }
+
+    header nav > * {
+        min-width: 44px;
+    }
+
+    #music {
+        min-height: 100svh;
+        min-height: 100dvh;
+        padding: calc(64px + env(safe-area-inset-top)) var(--mobile-right)
+            calc(64px + env(safe-area-inset-bottom)) var(--mobile-left);
+    }
+
+    .orbit {
+        width: min(86%, 680px, max(260px, calc(100svh - 128px)));
+    }
+
+    .album-heading {
+        --album-heading-gap: clamp(7px, 2cqi, 12px);
+        --album-title-size: clamp(16px, 7cqi, 30px);
+    }
+
+    .album-heading p {
+        font-size: clamp(12px, 5cqi, 20px);
+    }
+
+    .is-previewed .track-cover {
+        transform: scale(1.45);
+    }
+
+    #tracks li .preview {
+        top: calc(50% + 40cqi * cos(var(--track-angle)));
+        left: calc(50% - 40cqi * sin(var(--track-angle)));
+        right: auto;
+        width: 56cqi;
+        transform: translate(-50%, -50%);
+        text-align: center;
+    }
+
+    #tracks li .preview .metadata {
+        justify-content: center;
+        flex-direction: row;
+        flex-wrap: wrap;
+        gap: 3px 8px;
+        font-size: clamp(10px, 3.5cqi, 14px);
+        white-space: normal;
+    }
+
+    .preview p {
+        font-size: clamp(15px, 5cqi, 24px);
+    }
+
+    .orbit:has(.is-previewed) .album-heading {
+        opacity: 0;
+    }
+
+    .orbit:has(.is-previewed) .album-intro-trigger {
+        pointer-events: none;
+    }
+
+    .track-disc {
+        --disc-diameter: 1.25;
+    }
+
+    .track-disc::before {
+        animation: none;
+    }
+
+    .is-previewed .track-disc {
+        transform: translate(0%, -50%);
+    }
+
+    .album-intro {
+        z-index: 3;
+        width: min(360px, 98cqi);
+        max-height: max(120px, calc(100svh - 128px));
+        padding: 12px;
+        overflow-y: auto;
+        grid-auto-rows: 1fr;
+        gap: 12px;
+        font-size: clamp(13px, 3cqi, 15px);
+        line-height: 1.85;
+    }
+
+    .album-intro p:first-child {
+        align-self: end;
+    }
+
+    .album-intro p + p {
+        align-self: start;
+    }
+
+    .is-reading-album-intro .album-intro {
+        background: #000000;
+    }
+
+    .detail {
+        width: auto;
+        margin-inline: var(--mobile-left) var(--mobile-right);
+        padding-block: calc(76px + env(safe-area-inset-top)) calc(48px + env(safe-area-inset-bottom));
+    }
+
+    .detail h2 {
+        font-size: clamp(26px, 4.5vw, 32px);
+        overflow-wrap: anywhere;
+    }
+
     .booklet-spread {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .booklet-artwork,
+    .booklet-artwork.is-released,
+    .booklet-release {
+        width: 100%;
+    }
+
+    .booklet-index-orbit {
+        width: 104px;
+    }
+
+    .booklet-index-dot {
+        width: 30px;
+        height: 30px;
+    }
+}
+
+@media (max-width: 767px) {
+    .orbit {
+        width: min(100%, 580px, max(220px, calc(100svh - 104px)));
+    }
+
+    .track-disc {
+        display: none;
     }
 
     .booklet-heading {
         margin-top: 30px;
+    }
+
+    .booklet-nav {
+        gap: 8px;
+    }
+}
+
+@media (max-width: 479px) {
+    :root {
+        --mobile-gutter: 16px;
+    }
+}
+
+@media (max-width: 1023px) and (hover: none) {
+    .logo-message,
+    .logo-particles {
+        display: none;
     }
 }
 
@@ -1156,6 +1335,10 @@ button {
 }
 
 .lyric-popover {
+    --popover-safe-top: env(safe-area-inset-top, 0px);
+    --popover-safe-right: env(safe-area-inset-right, 0px);
+    --popover-safe-bottom: env(safe-area-inset-bottom, 0px);
+    --popover-safe-left: env(safe-area-inset-left, 0px);
     position: fixed;
     z-index: 5;
     width: 420px;

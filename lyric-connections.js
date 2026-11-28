@@ -184,10 +184,14 @@ function createLyricConnections(tracks, lyricsByCatalog, navigate, loadCover) {
         const margin = 12;
         const gap = 8;
         const viewport = window.visualViewport;
-        const left = viewport?.offsetLeft ?? 0;
-        const top = viewport?.offsetTop ?? 0;
-        const right = left + (viewport?.width ?? document.documentElement.clientWidth);
-        const bottom = top + (viewport?.height ?? window.innerHeight);
+        const styles = getComputedStyle(popover);
+        const safeInset = (edge) => Number.parseFloat(styles.getPropertyValue("--popover-safe-" + edge)) || 0;
+        const viewportLeft = viewport?.offsetLeft ?? 0;
+        const viewportTop = viewport?.offsetTop ?? 0;
+        const left = viewportLeft + safeInset("left");
+        const top = viewportTop + safeInset("top");
+        const right = viewportLeft + (viewport?.width ?? document.documentElement.clientWidth) - safeInset("right");
+        const bottom = viewportTop + (viewport?.height ?? window.innerHeight) - safeInset("bottom");
         if (anchor.bottom < top || anchor.top > bottom || anchor.right < left || anchor.left > right) {
             close();
             return;
@@ -504,7 +508,9 @@ function createLyricConnections(tracks, lyricsByCatalog, navigate, loadCover) {
         const last = lines.at(-1).getBoundingClientRect();
         const center = (first.top + last.bottom) / 2;
         const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
-        const top = Math.max(0, Math.min(maxScroll, center + window.scrollY - window.innerHeight / 2));
+        const viewport = window.visualViewport;
+        const viewportCenter = (viewport?.offsetTop ?? 0) + (viewport?.height ?? window.innerHeight) / 2;
+        const top = Math.max(0, Math.min(maxScroll, center + window.scrollY - viewportCenter));
         window.scrollTo({ top, behavior: "instant" });
         if (arrival.ranges.length) {
             highlighted = arrival.lines;

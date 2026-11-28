@@ -66,6 +66,8 @@ const detailPreviewImage = document.querySelector("#detail-preview-image");
 const detailNumber = document.querySelector("#detail-number");
 let hoveredItem = null;
 let focusedItem = null;
+let touchedItem = null;
+let lastPointerType;
 let previewedItem = null;
 let hoverReset;
 let selectingPointer = null;
@@ -78,7 +80,7 @@ let albumIntroCloseTimer;
 let albumIntroReturnTimer;
 
 function updatePreview() {
-    const next = albumIntroOpen ? null : (hoveredItem || focusedItem);
+    const next = albumIntroOpen ? null : (touchedItem || hoveredItem || focusedItem);
     if (next === previewedItem) return;
 
     previewedItem?.classList.remove("is-previewed");
@@ -125,6 +127,10 @@ function isInPreviewGap(event) {
 function handleHoverMove(event) {
     if (event.pointerType !== "mouse" || selectingPointer !== null || albumIntroPointer !== null) return;
 
+    if (touchedItem) {
+        touchedItem = null;
+        updatePreview();
+    }
     if (suppressRestoredHover) {
         suppressRestoredHover = false;
         if (albumIntroTrigger.contains(event.target) && !orbit.classList.contains("is-introducing")) {
@@ -192,6 +198,7 @@ function setAlbumIntro(open) {
     albumIntroPanel.setAttribute("aria-hidden", String(!open));
     if (open) {
         hoveredItem = null;
+        touchedItem = null;
         cancelHoverReset();
     } else {
         albumIntroPinned = false;
@@ -231,6 +238,23 @@ albumIntroTrigger.addEventListener("click", (event) => {
     }
 });
 
+function isTouchActivation(event) {
+    return event.detail > 0 && (event.sourceCapabilities?.firesTouchEvents
+        || (event.pointerType || lastPointerType) === "touch");
+}
+
+albumIntroPanel.addEventListener("click", (event) => {
+    if (isTouchActivation(event) && event.target === albumIntroPanel) setAlbumIntro(false);
+});
+
+document.addEventListener("click", (event) => {
+    if (!isTouchActivation(event) || event.target.closest?.(".track, .preview")) return;
+
+    touchedItem = null;
+    updatePreview();
+    if (!albumIntroTrigger.contains(event.target) && !albumIntroPanel.contains(event.target)) setAlbumIntro(false);
+});
+
 albumIntroPanel.addEventListener("pointerdown", (event) => {
     if (event.pointerType !== "mouse" || event.button !== 0) return;
 
@@ -252,6 +276,9 @@ window.addEventListener("pointerup", endAlbumIntroSelection);
 window.addEventListener("pointercancel", endAlbumIntroSelection);
 window.addEventListener("blur", () => setAlbumIntro(false));
 document.addEventListener("pointerdown", (event) => {
+    lastPointerType = event.pointerType;
+    if (event.pointerType === "touch") return;
+
     if (!albumIntroTrigger.contains(event.target) && !albumIntroPanel.contains(event.target)) {
         setAlbumIntro(false);
     }
@@ -432,6 +459,7 @@ function resetTrackPreview() {
     cancelHoverReset();
     hoveredItem = null;
     focusedItem = null;
+    touchedItem = null;
     selectingPointer = null;
     updatePreview();
 }
@@ -618,7 +646,19 @@ tracks.forEach((track, index) => {
         focusedItem = null;
         updatePreview();
     });
-    button.addEventListener("click", () => navigateTo(trackHash(index)));
+    button.addEventListener("click", (event) => {
+        if (isTouchActivation(event) && touchedItem !== item) {
+            stopMusicIntro();
+            cancelHoverReset();
+            hoveredItem = null;
+            focusedItem = null;
+            touchedItem = item;
+            setAlbumIntro(false);
+            updatePreview();
+            return;
+        }
+        navigateTo(trackHash(index));
+    });
     trackButtons.push(button);
 
     cover.append(art);
@@ -797,6 +837,17 @@ logoLink.addEventListener("pointerleave", (event) => {
     clearTimeout(logoTypingTimer);
     cancelAnimationFrame(logoTurnFrame);
     dissolveLogoMessage();
+});
+
+document.addEventListener("visibilitychange", () => {
+    document.documentElement.classList.toggle("is-page-hidden", document.hidden);
+    if (!document.hidden) return;
+
+    logoHoverVersion += 1;
+    clearTimeout(logoTypingTimer);
+    cancelAnimationFrame(logoTurnFrame);
+    clearLogoParticles();
+    logoMessage.textContent = "";
 });
 
 function returnToMusic(event) {
