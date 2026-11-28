@@ -53,6 +53,67 @@
 
 body {
     margin: 0;
+    background: #000000;
+    color-scheme: dark;
+}
+
+.about {
+    display: grid;
+    place-items: center;
+    min-height: 100svh;
+    min-height: 100dvh;
+    padding: 96px 24px;
+    background: #000000;
+    text-align: center;
+}
+
+.about-content {
+    width: min(100%, 480px);
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+}
+
+.about-volume,
+.about h2 {
+    margin: 0;
+    color: #ffffff;
+}
+
+.about h2 {
+    margin-top: 12px;
+    font-size: clamp(26px, 5vw, 38px);
+    font-weight: 500;
+}
+
+.about h2:focus {
+    outline: none;
+}
+
+.about-copy {
+    margin-top: 28px;
+    color: #bbbbbb;
+    font-size: 15px;
+    line-height: 1.85;
+}
+
+.about-copy p {
+    margin: 0;
+}
+
+.about-copy p + p {
+    margin-top: 18px;
+}
+
+.about-period {
+    margin: 24px 0 0;
+    color: var(--accent-color);
+    font-size: 13px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .route-fade-in {
+        animation: music-heading-in 450ms var(--motion-ease) both;
+    }
 }
 
 header {
@@ -411,6 +472,11 @@ button {
     padding: 0;
     border: 0;
     background: transparent;
+}
+
+.mobile-story-number,
+.mobile-preview-story {
+    display: none;
 }
 
 .track-cover {
@@ -976,7 +1042,24 @@ button {
     }
 
     .artist-logo {
-        width: clamp(74px, 15vw, 96px);
+        --mobile-logo-size: clamp(74px, 15vw, 96px);
+        width: var(--mobile-logo-size);
+        min-height: calc(var(--mobile-logo-size) + 6px);
+    }
+
+    .artist-logo img.is-touch-logo-turned {
+        transform: rotate(180deg);
+    }
+
+    .about {
+        padding: calc(114px + env(safe-area-inset-top))
+            max(24px, env(safe-area-inset-right))
+            calc(72px + env(safe-area-inset-bottom))
+            max(24px, env(safe-area-inset-left));
+    }
+
+    .about-copy {
+        font-size: 14px;
     }
 
     header nav {
@@ -991,7 +1074,7 @@ button {
     #music {
         min-height: 100svh;
         min-height: 100dvh;
-        padding: calc(64px + env(safe-area-inset-top)) var(--mobile-right)
+        padding: calc(108px + env(safe-area-inset-top)) var(--mobile-right)
             calc(64px + env(safe-area-inset-bottom)) var(--mobile-left);
     }
 
@@ -1010,6 +1093,31 @@ button {
 
     .is-previewed .track-cover {
         transform: scale(1.45);
+    }
+
+    .mobile-story-number {
+        display: block;
+        position: absolute;
+        top: calc(50% - 15cqi * cos(var(--track-angle)));
+        left: calc(50% + 15cqi * sin(var(--track-angle)));
+        transform: translate(-50%, -50%);
+        color: #888888;
+        font-size: clamp(10px, 2.6cqi, 11px);
+        font-weight: 400;
+        line-height: 1;
+        pointer-events: none;
+    }
+
+    .is-previewed .mobile-story-number {
+        color: var(--accent-color);
+    }
+
+    .track-story-label {
+        display: none;
+    }
+
+    .mobile-preview-story {
+        display: inline;
     }
 
     #tracks li .preview {
@@ -1081,7 +1189,8 @@ button {
     .detail {
         width: auto;
         margin-inline: var(--mobile-left) var(--mobile-right);
-        padding-block: calc(76px + env(safe-area-inset-top)) calc(48px + env(safe-area-inset-bottom));
+        padding-block: calc(118px + env(safe-area-inset-top)) calc(48px + env(safe-area-inset-bottom));
+        background: #000000;
     }
 
     .detail h2 {
@@ -1111,7 +1220,7 @@ button {
 
 @media (max-width: 767px) {
     .orbit {
-        width: min(100%, 580px, max(220px, calc(100svh - 104px)));
+        width: min(88%, 580px, max(220px, calc(100svh - 148px)));
     }
 
     .track-disc {
@@ -1472,6 +1581,7 @@ header nav a {
 }
 
 header nav a:is(:hover, :focus-visible),
+header nav a[aria-current="page"],
 .detail .booklet-back:is(:hover, :focus-visible),
 .detail .booklet-story:is(:hover, :focus-visible),
 .detail .booklet-story:is(:hover, :focus-visible) .booklet-story-title,

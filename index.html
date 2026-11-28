@@ -38,7 +38,7 @@
         </h1>
         <nav aria-label="주 메뉴">
             <a href="#music" aria-current="page">Music</a>
-            <span aria-disabled="true">About</span>
+            <a href="#about">About</a>
         </nav>
     </header>
 
@@ -133,6 +133,14 @@
                     <span class="booklet-story-title"></span>
                 </a>
             </nav>
+        </section>
+        <section id="about" class="about" aria-labelledby="about-title" hidden>
+            <div class="about-content">
+                <p class="about-volume">고대언 1집</p>
+                <h2 id="about-title" tabindex="-1">처음부터 끝까지</h2>
+                <div class="about-copy"></div>
+                <p class="about-period">2020 — Present</p>
+            </div>
         </section>
     </main>
     <div id="lyric-popover" class="lyric-popover" role="group" aria-label="연결 가사" inert></div>

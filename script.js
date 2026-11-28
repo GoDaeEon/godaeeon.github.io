@@ -56,6 +56,14 @@ const music = document.querySelector("#music");
 const orbit = music.querySelector(".orbit");
 const albumIntroTrigger = orbit.querySelector(".album-intro-trigger");
 const albumIntroPanel = orbit.querySelector(".album-intro");
+const about = document.querySelector("#about");
+const aboutTitle = about.querySelector("h2");
+about.querySelector(".about-copy").append(...Array.from(albumIntroPanel.children, (paragraph) => paragraph.cloneNode(true)));
+const musicMenu = document.querySelector('header nav a[href="#music"]');
+const aboutMenu = document.querySelector('header nav a[href="#about"]');
+const siteTitle = document.title;
+const compactScreen = matchMedia("(width < 1024px)");
+const mobileTransition = matchMedia("(width < 1024px), (hover: none) and (pointer: coarse)");
 const reducedMusicMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 const baseGap = 360 / tracks.length;
 const baseAngles = Object.freeze(tracks.map((_, index) => (index + .5) * baseGap));
@@ -227,7 +235,7 @@ for (const area of [albumIntroTrigger, albumIntroPanel]) {
 }
 
 albumIntroTrigger.addEventListener("click", (event) => {
-    if (event.detail > 0 && event.pointerType === "mouse") return;
+    if (event.detail > 0 && !isTouchActivation(event)) return;
 
     if (albumIntroOpen) {
         setAlbumIntro(false);
@@ -240,7 +248,7 @@ albumIntroTrigger.addEventListener("click", (event) => {
 
 function isTouchActivation(event) {
     return event.detail > 0 && (event.sourceCapabilities?.firesTouchEvents
-        || (event.pointerType || lastPointerType) === "touch");
+        || event.pointerType === "touch" || lastPointerType === "touch");
 }
 
 albumIntroPanel.addEventListener("click", (event) => {
@@ -349,7 +357,9 @@ const creditGroups = [
 ];
 const trackButtons = [];
 let routeIndex = null;
+let routeAbout = false;
 let requestedIndex;
+let requestedAbout;
 let requestedLyric;
 let activePageTransition;
 let routeVersion = 0;
@@ -464,22 +474,34 @@ function resetTrackPreview() {
     updatePreview();
 }
 
-function showRoute(index, direction, animate, lyric, savedScroll, lyricNavigation, sharedLyric) {
-    suppressRestoredHover = index === null && routeIndex !== null;
+function showRoute(index, isAbout, direction, animate, lyric, savedScroll, lyricNavigation, sharedLyric) {
+    const fromAbout = routeAbout;
+    const fromTrack = routeIndex !== null;
+    const isMusic = index === null && !isAbout;
+    suppressRestoredHover = isMusic && (fromTrack || fromAbout);
     routeIndex = index;
+    routeAbout = isAbout;
     resetTrackPreview();
     setAlbumIntro(false);
     stopMusicIntro();
     detail.classList.remove("booklet-enter", "booklet-previous", "booklet-next", "booklet-lyric-route");
+    music.classList.remove("route-fade-in");
+    about.classList.remove("route-fade-in");
+    music.hidden = !isMusic;
+    about.hidden = !isAbout;
+    detail.hidden = index === null;
+    document.title = isAbout ? "About — 고대언" : siteTitle;
+    (isAbout ? musicMenu : aboutMenu).removeAttribute("aria-current");
+    (isAbout ? aboutMenu : musicMenu).setAttribute("aria-current", "page");
 
     if (index === null) {
-        detail.hidden = true;
-        music.hidden = false;
         window.scrollTo({ top: 0, behavior: "instant" });
+        if (animate && (isAbout || fromAbout || (fromTrack && mobileTransition.matches))) {
+            (isAbout ? about : music).classList.add("route-fade-in");
+        }
+        if (isAbout) aboutTitle.focus({ preventScroll: true });
     } else {
-        music.hidden = true;
         renderBooklet(index);
-        detail.hidden = false;
         if (!lyricConnections.prepareVisit(lyric, savedScroll)) window.scrollTo({ top: 0, behavior: "instant" });
         if (animate) {
             void detail.offsetWidth;
@@ -496,31 +518,34 @@ function showRoute(index, direction, animate, lyric, savedScroll, lyricNavigatio
 
 function routeToHash({ initial = false, replayIntro = false, restoreScroll = false, lyricSource } = {}) {
     const { index, lyric } = readTrackRoute();
-    if (requestedIndex === index && requestedLyric === lyric) {
-        if (index === null && replayIntro) {
+    const isAbout = location.hash === "#about";
+    if (requestedIndex === index && requestedLyric === lyric && requestedAbout === isAbout) {
+        if (index === null && !isAbout && replayIntro) {
             if (activePageTransition) replayIntroForRoute = true;
             else playMusicIntro();
         }
         return;
     }
     requestedIndex = index;
+    requestedAbout = isAbout;
     requestedLyric = lyric;
     const savedScroll = restoreScroll ? history.state?.lyricScroll : undefined;
-    replayIntroForRoute = index === null && replayIntro;
+    replayIntroForRoute = index === null && !isAbout && replayIntro;
     const version = ++routeVersion;
     activePageTransition?.skipTransition();
     document.querySelectorAll(".shared-booklet-cover, .shared-lyric-expression").forEach((element) =>
         element.classList.remove("shared-booklet-cover", "shared-lyric-expression"));
 
     const previous = routeIndex;
+    const previousAbout = routeAbout;
     const detailCover = document.querySelector("#detail-cover");
-    const entering = previous === null && index !== null;
-    const leaving = previous !== null && index === null;
+    const entering = previous === null && !previousAbout && index !== null;
+    const leaving = previous !== null && index === null && !isAbout;
     const direction = previous !== null && index !== null && previous !== index
         ? (index === (previous + tracks.length - 1) % tracks.length ? "previous" : "next")
         : "";
     const animate = !initial && !reducedMusicMotion.matches;
-    const supportsTransition = typeof document.startViewTransition === "function";
+    const supportsTransition = !mobileTransition.matches && typeof document.startViewTransition === "function";
     const shared = animate && (entering || leaving) && supportsTransition;
     const lyricNavigation = Boolean(lyricSource?.isConnected && previous !== null && index !== null);
     const sharedLyric = animate && lyricNavigation && Boolean(lyric) && supportsTransition;
@@ -529,7 +554,7 @@ function routeToHash({ initial = false, replayIntro = false, restoreScroll = fal
     const update = () => {
         if (version !== routeVersion) return;
         lyricConnections.clear();
-        if (index !== previous || initial) showRoute(index, direction, animate, lyric, savedScroll, lyricNavigation, sharedLyric);
+        if (index !== previous || isAbout !== previousAbout || initial) showRoute(index, isAbout, direction, animate, lyric, savedScroll, lyricNavigation, sharedLyric);
         else lyricConnections.prepareVisit(lyric, savedScroll);
         if (sharedLyric) lyricConnections.sharedExpression()?.classList.add("shared-lyric-expression");
         if (shared) {
@@ -543,7 +568,7 @@ function routeToHash({ initial = false, replayIntro = false, restoreScroll = fal
         element.classList.remove("shared-booklet-cover", "shared-lyric-expression"));
         activePageTransition = undefined;
         document.documentElement.classList.remove("booklet-returning", "is-lyric-transition");
-        if (index === null) {
+        if (index === null && !isAbout) {
             if (previous !== null) {
                 restoringTrackFocus = true;
                 trackButtons[previous].focus({ preventScroll: true });
@@ -585,7 +610,7 @@ function navigateTo(hash, options) {
 }
 
 
-function createPreview(track) {
+function createPreview(track, index) {
     const preview = document.createElement("div");
     preview.className = "preview";
     preview.setAttribute("aria-hidden", "true");
@@ -593,12 +618,16 @@ function createPreview(track) {
     const metadata = document.createElement("div");
     metadata.className = "metadata";
     const story = document.createElement("span");
+    const mobileStory = document.createElement("span");
     const catalog = document.createElement("span");
     const title = document.createElement("p");
     story.textContent = track.story;
+    story.className = "track-story-label";
+    mobileStory.className = "mobile-preview-story";
+    mobileStory.textContent = (index + 1) + "번째 이야기";
     catalog.textContent = track.catalog;
     title.textContent = track.title;
-    metadata.append(story, catalog);
+    metadata.append(story, mobileStory, catalog);
     preview.append(metadata, title);
     return preview;
 }
@@ -676,7 +705,12 @@ tracks.forEach((track, index) => {
         item.classList.add("has-disc");
         item.append(disc);
     }
-    item.append(button, createPreview(track));
+    item.append(button, createPreview(track, index));
+    const storyNumber = document.createElement("span");
+    storyNumber.className = "mobile-story-number";
+    storyNumber.setAttribute("aria-hidden", "true");
+    storyNumber.textContent = number;
+    item.append(storyNumber);
     trackList.append(item);
 });
 
@@ -691,6 +725,7 @@ let logoTypingTimer;
 let logoTurnFrame;
 let logoParticleFrame;
 let logoHoverVersion = 0;
+let touchLogoTurn;
 
 function clearLogoParticles() {
     cancelAnimationFrame(logoParticleFrame);
@@ -791,6 +826,8 @@ function dissolveLogoMessage() {
 logoLink.addEventListener("pointerenter", (event) => {
     if (event.pointerType !== "mouse") return;
 
+    touchLogoTurn?.cancel();
+    logoImage.classList.remove("is-touch-logo-turned");
     const version = ++logoHoverVersion;
     clearTimeout(logoTypingTimer);
     clearLogoParticles();
@@ -854,7 +891,7 @@ function returnToMusic(event) {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
     replayIntroForRoute = false;
-    if (requestedIndex === null) {
+    if (requestedIndex === null && !requestedAbout) {
         window.scrollTo({ top: 0, behavior: "instant" });
     } else {
         navigateTo("#music");
@@ -864,7 +901,15 @@ function returnToMusic(event) {
 function restartMusicFromLogo(event) {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
-    if (requestedIndex === null) {
+    if (compactScreen.matches && isTouchActivation(event) && !logoMotion.matches
+        && touchLogoTurn?.playState !== "running") {
+        const angle = logoImage.classList.toggle("is-touch-logo-turned") ? 0 : 180;
+        touchLogoTurn = logoImage.animate(
+            [{ transform: `rotate(${angle}deg)` }, { transform: `rotate(${angle + 180}deg)` }],
+            { duration: 400, easing: "cubic-bezier(.3, .8, .35, 1)" },
+        );
+    }
+    if (requestedIndex === null && !requestedAbout) {
         resetTrackPreview();
         window.scrollTo({ top: 0, behavior: "instant" });
         routeToHash({ replayIntro: true });
@@ -872,6 +917,17 @@ function restartMusicFromLogo(event) {
         navigateTo("#music", { replayIntro: true });
     }
 }
+
+logoMotion.addEventListener("change", () => {
+    if (!logoMotion.matches) return;
+    touchLogoTurn?.cancel();
+    logoImage.classList.remove("is-touch-logo-turned");
+});
+aboutMenu.addEventListener("click", (event) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    navigateTo("#about");
+});
 
 const miniOrbit = document.querySelector(".booklet-index-orbit");
 tracks.forEach((track, index) => {
