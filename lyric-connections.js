@@ -264,10 +264,9 @@ function createLyricConnections(tracks, lyricsByCatalog, navigate, loadCover) {
                 excerpt.textContent = "가사 입력 예정";
             }
             const track = tracks[target.track - 1];
-            const storyNumber = Number(track.catalog.slice(-3));
             const story = document.createElement("span");
             story.className = "lyric-popover-story";
-            story.textContent = "(" + storyNumber + "번째 이야기)";
+            story.textContent = "(" + track.story + ")";
             title.append(track.title + " ", story);
             const trackInfo = document.createElement("div");
             trackInfo.className = "lyric-popover-track";

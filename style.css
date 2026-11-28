@@ -475,7 +475,7 @@ button {
 }
 
 .mobile-story-number,
-.mobile-preview-story {
+.touch-guide {
     display: none;
 }
 
@@ -1112,14 +1112,6 @@ button {
         color: var(--accent-color);
     }
 
-    .track-story-label {
-        display: none;
-    }
-
-    .mobile-preview-story {
-        display: inline;
-    }
-
     #tracks li .preview {
         top: calc(50% + 40cqi * cos(var(--track-angle)));
         left: calc(50% - 40cqi * sin(var(--track-angle)));
@@ -1246,6 +1238,67 @@ button {
     .logo-message,
     .logo-particles {
         display: none;
+    }
+}
+
+@media (hover: none) and (pointer: coarse) {
+    .touch-guide.is-ready {
+        position: absolute;
+        top: calc(105% + 18px);
+        inset-inline: 0;
+        display: grid;
+        justify-items: center;
+        margin: 0;
+        color: #999999;
+        font-size: 12px;
+        font-weight: 400;
+        letter-spacing: .04em;
+        line-height: 1.4;
+        text-align: center;
+        pointer-events: none;
+    }
+
+    .touch-guide span {
+        grid-area: 1 / 1;
+    }
+
+    .touch-guide-details,
+    .touch-guide.is-selected .touch-guide-explore {
+        opacity: 0;
+        visibility: hidden;
+    }
+
+    .touch-guide.is-selected .touch-guide-details {
+        opacity: 1;
+        visibility: visible;
+    }
+}
+
+@media (hover: none) and (pointer: coarse) and (prefers-reduced-motion: no-preference) {
+    .touch-guide.is-intro-reveal {
+        animation: music-heading-in 1200ms var(--motion-ease) both;
+    }
+
+    .touch-guide span {
+        transition: opacity 600ms var(--motion-ease), visibility 0s linear 600ms;
+    }
+
+    .touch-guide:not(.is-selected) .touch-guide-explore,
+    .touch-guide.is-selected .touch-guide-details {
+        transition-delay: 0s;
+    }
+
+    .touch-guide.has-intro-accent .touch-guide-explore {
+        animation: touch-guide-color 2000ms var(--motion-ease) 1200ms both;
+    }
+
+    .touch-guide.is-selected .touch-guide-details {
+        animation: touch-guide-color 2000ms var(--motion-ease) 600ms both;
+    }
+
+    @keyframes touch-guide-color {
+        from { color: var(--accent-color); }
+        to { color: #999999; }
     }
 }
 

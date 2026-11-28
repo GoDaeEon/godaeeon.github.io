@@ -56,6 +56,7 @@ const music = document.querySelector("#music");
 const orbit = music.querySelector(".orbit");
 const albumIntroTrigger = orbit.querySelector(".album-intro-trigger");
 const albumIntroPanel = orbit.querySelector(".album-intro");
+const touchGuide = orbit.querySelector(".touch-guide");
 const about = document.querySelector("#about");
 const aboutTitle = about.querySelector("h2");
 about.querySelector(".about-copy").append(...Array.from(albumIntroPanel.children, (paragraph) => paragraph.cloneNode(true)));
@@ -86,9 +87,12 @@ let albumIntroPinned = false;
 let albumIntroPointer = null;
 let albumIntroCloseTimer;
 let albumIntroReturnTimer;
+let touchGuideTimer;
 
 function updatePreview() {
     const next = albumIntroOpen ? null : (touchedItem || hoveredItem || focusedItem);
+    touchGuide.classList.toggle("is-selected", Boolean(touchedItem));
+    if (touchedItem) touchGuide.classList.remove("has-intro-accent");
     if (next === previewedItem) return;
 
     previewedItem?.classList.remove("is-previewed");
@@ -295,13 +299,28 @@ document.addEventListener("keydown", (event) => {
     if (event.key === "Escape" && albumIntroOpen) setAlbumIntro(false);
 });
 
+function resetTouchGuide(visible) {
+    clearTimeout(touchGuideTimer);
+    touchGuide.classList.remove("is-intro-reveal", "has-intro-accent");
+    touchGuide.classList.toggle("is-ready", visible);
+}
+
 function stopMusicIntro() {
+    if (!orbit.classList.contains("is-introducing")) return;
     orbit.classList.remove("is-introducing");
+    if (music.hidden) return;
+
+    clearTimeout(touchGuideTimer);
+    touchGuideTimer = setTimeout(() => {
+        touchGuide.classList.add("is-ready", "is-intro-reveal");
+        touchGuide.classList.toggle("has-intro-accent", !touchedItem);
+    }, 500);
 }
 
 function playMusicIntro() {
     setAlbumIntro(false);
     stopMusicIntro();
+    resetTouchGuide(reducedMusicMotion.matches);
     if (reducedMusicMotion.matches) return;
 
     // Commit the removed class before relaunching the CSS timeline.
@@ -317,11 +336,14 @@ window.addEventListener("pageshow", (event) => {
 });
 window.addEventListener("pagehide", () => {
     stopMusicIntro();
+    resetTouchGuide(!music.hidden);
     resetTrackPreview();
     setAlbumIntro(false);
 });
 reducedMusicMotion.addEventListener("change", () => {
-    if (reducedMusicMotion.matches) stopMusicIntro();
+    if (!reducedMusicMotion.matches) return;
+    stopMusicIntro();
+    resetTouchGuide(!music.hidden);
 });
 
 
@@ -484,6 +506,7 @@ function showRoute(index, isAbout, direction, animate, lyric, savedScroll, lyric
     resetTrackPreview();
     setAlbumIntro(false);
     stopMusicIntro();
+    resetTouchGuide(isMusic);
     detail.classList.remove("booklet-enter", "booklet-previous", "booklet-next", "booklet-lyric-route");
     music.classList.remove("route-fade-in");
     about.classList.remove("route-fade-in");
@@ -610,7 +633,7 @@ function navigateTo(hash, options) {
 }
 
 
-function createPreview(track, index) {
+function createPreview(track) {
     const preview = document.createElement("div");
     preview.className = "preview";
     preview.setAttribute("aria-hidden", "true");
@@ -618,16 +641,12 @@ function createPreview(track, index) {
     const metadata = document.createElement("div");
     metadata.className = "metadata";
     const story = document.createElement("span");
-    const mobileStory = document.createElement("span");
     const catalog = document.createElement("span");
     const title = document.createElement("p");
     story.textContent = track.story;
-    story.className = "track-story-label";
-    mobileStory.className = "mobile-preview-story";
-    mobileStory.textContent = (index + 1) + "번째 이야기";
     catalog.textContent = track.catalog;
     title.textContent = track.title;
-    metadata.append(story, mobileStory, catalog);
+    metadata.append(story, catalog);
     preview.append(metadata, title);
     return preview;
 }
@@ -705,7 +724,7 @@ tracks.forEach((track, index) => {
         item.classList.add("has-disc");
         item.append(disc);
     }
-    item.append(button, createPreview(track, index));
+    item.append(button, createPreview(track));
     const storyNumber = document.createElement("span");
     storyNumber.className = "mobile-story-number";
     storyNumber.setAttribute("aria-hidden", "true");
