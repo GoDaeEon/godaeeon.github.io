@@ -560,7 +560,7 @@ button {
     transition-delay: var(--motion-disc-delay);
 }
 
-.track-disc::before {
+:is(.track-disc, .booklet-disc)::before {
     content: "";
     position: absolute;
     inset: 0;
@@ -577,11 +577,14 @@ button {
             #a3e4df 270deg, #d2e8aa 285deg, #fdebab 300deg, #eda9d0 319deg,
             #f8fbff 344deg, #dee1e8);
     mask-image: radial-gradient(circle closest-side, transparent 27.25%, #000 27.5% 99%, transparent 100%);
+}
+
+.track-disc::before {
     animation: disc-spin 6s linear infinite;
 }
 
 /* A 15 mm spindle hole on a 120 mm disc is 12.5% of its diameter. */
-.track-disc::after {
+:is(.track-disc, .booklet-disc)::after {
     content: "";
     position: absolute;
     inset: 0;
@@ -788,6 +791,10 @@ button {
 
 .booklet-artwork {
     width: min(460px, 100%);
+}
+
+.booklet-disc {
+    display: none;
 }
 
 .booklet-artwork.is-released,
@@ -1183,6 +1190,7 @@ button {
         margin-inline: var(--mobile-left) var(--mobile-right);
         padding-block: calc(118px + env(safe-area-inset-top)) calc(48px + env(safe-area-inset-bottom));
         background: #000000;
+        container-type: inline-size;
     }
 
     .detail h2 {
@@ -1192,12 +1200,35 @@ button {
 
     .booklet-spread {
         grid-template-columns: minmax(0, 1fr);
+        gap: 24px;
     }
 
-    .booklet-artwork,
+    .booklet-artwork {
+        position: relative;
+        isolation: isolate;
+        width: 100%;
+    }
+
     .booklet-artwork.is-released,
     .booklet-release {
+        width: calc(100% / 1.5);
+    }
+
+    .booklet-disc:not([hidden]) {
+        position: absolute;
+        z-index: -1;
+        inset: 0;
+        display: block;
+        pointer-events: none;
+        transform: translateX(50%);
+    }
+
+    .booklet-lyrics {
         width: 100%;
+    }
+
+    .booklet-credits {
+        font-size: 12px;
     }
 
     .booklet-index-orbit {
@@ -1207,6 +1238,58 @@ button {
     .booklet-index-dot {
         width: 30px;
         height: 30px;
+    }
+}
+
+@media (max-width: 1023px) and (prefers-reduced-motion: no-preference) {
+    .booklet-disc:not([hidden], .is-revealed) {
+        transform: translateX(0);
+    }
+
+    .booklet-disc.is-revealed {
+        transition: transform 1400ms var(--motion-ease) 400ms;
+    }
+
+    .booklet-disc.is-revealed::before {
+        animation: disc-spin 6s linear 400ms infinite;
+        animation-play-state: paused;
+    }
+
+    :root:not(.is-page-hidden) .booklet-disc.is-revealed.is-in-view::before {
+        animation-play-state: running;
+    }
+}
+
+@container (min-width: 342px) {
+    @media (max-width: 1023px) {
+        .booklet-spread {
+            --package-gap: 8px;
+            --booklet-cover-size: calc((100cqi - var(--package-gap)) * .4);
+            grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+            gap: var(--package-gap);
+        }
+
+        .booklet-spread :is(.booklet-artwork, .booklet-artwork.is-released, .booklet-release) {
+            width: var(--booklet-cover-size);
+        }
+
+        .booklet-credits:not([hidden]) {
+            display: grid;
+            grid-template-rows: auto 1fr;
+            min-height: var(--booklet-cover-size);
+            font-size: clamp(10px, 2.7cqi, 12px);
+            line-height: clamp(10.8px, 3.1cqi, 17px);
+        }
+
+        .booklet-credits h3 {
+            margin-bottom: 2px;
+            font-size: inherit;
+        }
+
+        #credit-groups {
+            align-content: space-between;
+            gap: 1px;
+        }
     }
 }
 

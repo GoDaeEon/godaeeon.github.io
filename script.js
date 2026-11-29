@@ -71,6 +71,12 @@ const baseAngles = Object.freeze(tracks.map((_, index) => (index + .5) * baseGap
 const detail = document.querySelector("#track-detail");
 const detailTitle = document.querySelector("#detail-title");
 const detailImage = document.querySelector("#detail-image");
+const bookletDisc = detail.querySelector(".booklet-disc");
+let bookletDiscVisit = 0;
+const bookletDiscObserver = new IntersectionObserver(([entry]) => {
+    bookletDisc.classList.toggle("is-in-view", entry.isIntersecting && entry.intersectionRatio > 0);
+});
+bookletDiscObserver.observe(bookletDisc.parentElement);
 const detailPreviewImage = document.querySelector("#detail-preview-image");
 const detailNumber = document.querySelector("#detail-number");
 let hoveredItem = null;
@@ -497,6 +503,9 @@ function resetTrackPreview() {
 }
 
 function showRoute(index, isAbout, direction, animate, lyric, savedScroll, lyricNavigation, sharedLyric) {
+    const discVisit = ++bookletDiscVisit;
+    bookletDisc.classList.remove("is-revealed");
+    bookletDisc.hidden = index === null || !tracks[index].released;
     const fromAbout = routeAbout;
     const fromTrack = routeIndex !== null;
     const isMusic = index === null && !isAbout;
@@ -536,6 +545,15 @@ function showRoute(index, isAbout, direction, animate, lyric, savedScroll, lyric
             }
         }
         detailTitle.focus({ preventScroll: true });
+        if (!bookletDisc.hidden) {
+            const entrance = detail.getAnimations({ subtree: true }).filter((animation) =>
+                animation.animationName === "booklet-copy-in" || animation.animationName === "lyric-route-in");
+            Promise.allSettled(entrance.map((animation) => animation.finished)).then(() => {
+                if (discVisit !== bookletDiscVisit) return;
+                void bookletDisc.offsetWidth;
+                bookletDisc.classList.add("is-revealed");
+            });
+        }
     }
 }
 
