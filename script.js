@@ -5,6 +5,7 @@ const tracks = [
         isrc: "KRMIM2620597", uci: "uci:i500-1000017746968.100090642181-1",
         platforms: {
             "Apple Music": "https://music.apple.com/us/album/105-single/1885774269",
+            YouTube: "https://www.youtube.com/watch?v=iHz_yNhSkuY",
             Bugs: "https://music.bugs.co.kr/album/20797535",
         } },
     { story: "두 번째 이야기", title: "코 끝이 닿기 전에", catalog: "EON-002", released: true, cover: "EON-002.webp",
@@ -12,6 +13,7 @@ const tracks = [
         isrc: "KRMIM2531720", uci: "uci:i500-1000015559179.100083684431-1",
         platforms: {
             "Apple Music": "https://music.apple.com/us/album/the-moment-before-single/1816144277",
+            YouTube: "https://www.youtube.com/watch?v=XrbBs5RxcEg",
             Bugs: "https://music.bugs.co.kr/album/20728864",
         } },
     { story: "세 번째 이야기", title: "너무 밝아", catalog: "EON-003", released: false, cover: "EON-003-blurred.webp", instrumental: true },
@@ -20,6 +22,7 @@ const tracks = [
         isrc: "KRMIM2515912", uci: "uci:i500-1000014942735.100081528441-1",
         platforms: {
             "Apple Music": "https://music.apple.com/us/album/boiling-point-single/1801705479",
+            YouTube: "https://www.youtube.com/watch?v=GnBiD0Jj8Ow",
             Bugs: "https://music.bugs.co.kr/album/20711668",
             Genie: "https://genie.co.kr/detail/albumInfo?axnm=86077348",
         } },
@@ -28,6 +31,7 @@ const tracks = [
         isrc: "KRMIM2520318", uci: "uci:i500-1000015000165.100081722325-1",
         platforms: {
             "Apple Music": "https://music.apple.com/us/album/floriography-of-you-single/1804817582",
+            YouTube: "https://www.youtube.com/watch?v=GhdeMlCnv0o",
             Bugs: "https://music.bugs.co.kr/track/33488355",
         } },
     { story: "여섯 번째 이야기", title: "너의 패배", catalog: "EON-006", released: false, cover: "EON-006-blurred.webp" },
@@ -37,6 +41,7 @@ const tracks = [
         isrc: "KRMIM2524904", uci: "uci:i500-1000015238635.100082685349-1",
         platforms: {
             "Apple Music": "https://music.apple.com/us/album/not-sure-single/1809935734",
+            YouTube: "https://www.youtube.com/watch?v=2ElaRpu8l1Y",
             Bugs: "https://music.bugs.co.kr/album/20721632",
             Genie: "https://www.genie.co.kr/detail/songInfo?xgnm=109897322",
         } },
@@ -46,8 +51,8 @@ const tracks = [
         isrc: "KRMIM2351517", uci: "uci:i500-1000010382744.100068030213-1",
         platforms: {
             "Apple Music": "https://music.apple.com/us/album/saying-i-love-you-single/1688338485",
+            YouTube: "https://www.youtube.com/watch?v=U7PYu8YURCU",
             Bugs: "https://music.bugs.co.kr/album/20566593",
-            YouTube: "https://www.youtube.com/watch?v=bp-m_6pptsE",
         }, omitCredits: ["Bass", "Drum"] },
 ];
 
@@ -70,6 +75,32 @@ const mobileTransition = matchMedia("(width < 1024px), (hover: none) and (pointe
 const reducedMusicMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 const baseGap = 360 / tracks.length;
 const baseAngles = Object.freeze(tracks.map((_, index) => (index + .5) * baseGap));
+const continuityDiscs = about.querySelector(".continuity-discs");
+if (continuityDiscs) {
+    const svgNamespace = "http://www.w3.org/2000/svg";
+    baseAngles.forEach((degrees, index) => {
+        const angle = degrees * Math.PI / 180;
+        const position = document.createElementNS(svgNamespace, "g");
+        position.classList.add("continuity-disc-position");
+        position.setAttribute("transform", `translate(${80 + 53 * Math.sin(angle)} ${80 - 53 * Math.cos(angle)})`);
+        position.style.setProperty("--disc-order", index);
+
+        const disc = document.createElementNS(svgNamespace, "g");
+        disc.classList.add("continuity-disc");
+        for (const radius of [8, 47 / 20, 20 / 20]) {
+            const circle = document.createElementNS(svgNamespace, "circle");
+            circle.setAttribute("r", radius);
+            disc.append(circle);
+        }
+        position.append(disc);
+        continuityDiscs.append(position);
+    });
+}
+
+const symbolVisibility = new IntersectionObserver((entries) => {
+    for (const entry of entries) entry.target.classList.toggle("is-symbol-visible", entry.isIntersecting);
+});
+for (const symbol of document.querySelectorAll(".editorial-symbol")) symbolVisibility.observe(symbol);
 const detail = document.querySelector("#track-detail");
 const detailTitle = document.querySelector("#detail-title");
 const detailImage = document.querySelector("#detail-image");
@@ -90,6 +121,73 @@ let albumIntroPointer = null;
 let albumIntroCloseTimer;
 let albumIntroReturnTimer;
 let touchGuideTimer;
+const desktopOrbit = matchMedia("(width >= 1024px) and (hover: hover) and (pointer: fine)");
+const orbitRestDuration = 5000;
+const orbitPointers = new Set();
+let orbitPulseTimer;
+let orbitWindowActive = true;
+
+function stopOrbitPulse() {
+    clearTimeout(orbitPulseTimer);
+    orbitPulseTimer = undefined;
+    orbit.classList.remove("is-idle-pulsing");
+}
+
+function canPulseOrbit() {
+    return desktopOrbit.matches && !reducedMusicMotion.matches && !document.hidden
+        && orbitWindowActive && !music.hidden && !activePageTransition
+        && !previewedItem && !albumIntroOpen && !orbitPointers.size
+        && !orbit.classList.contains("is-introducing")
+        && !document.querySelector("header a:hover");
+}
+
+function queueOrbitPulse(delay = orbitRestDuration) {
+    stopOrbitPulse();
+    if (!canPulseOrbit()) return;
+
+    orbitPulseTimer = setTimeout(() => {
+        orbitPulseTimer = undefined;
+        if (canPulseOrbit()) orbit.classList.add("is-idle-pulsing");
+    }, delay);
+}
+
+function restartOrbitRest() {
+    queueOrbitPulse();
+}
+
+document.addEventListener("pointermove", restartOrbitRest, { passive: true });
+document.addEventListener("pointerdown", (event) => {
+    if (music.hidden || !desktopOrbit.matches) return;
+    orbitPointers.add(event.pointerId);
+    stopOrbitPulse();
+}, { capture: true, passive: true });
+for (const type of ["pointerup", "pointercancel"]) {
+    window.addEventListener(type, (event) => {
+        if (orbitPointers.delete(event.pointerId)) restartOrbitRest();
+    }, { passive: true });
+}
+document.documentElement.addEventListener("pointerleave", restartOrbitRest);
+document.querySelector("header").addEventListener("pointerout", restartOrbitRest);
+document.addEventListener("keydown", restartOrbitRest);
+document.addEventListener("focusin", restartOrbitRest);
+document.addEventListener("visibilitychange", () => {
+    if (document.hidden) orbitPointers.clear();
+    restartOrbitRest();
+});
+window.addEventListener("blur", () => {
+    orbitWindowActive = false;
+    orbitPointers.clear();
+    stopOrbitPulse();
+});
+window.addEventListener("focus", () => {
+    orbitWindowActive = true;
+    restartOrbitRest();
+});
+desktopOrbit.addEventListener("change", () => {
+    orbitPointers.clear();
+    restartOrbitRest();
+});
+reducedMusicMotion.addEventListener("change", restartOrbitRest);
 
 function updatePreview() {
     const next = albumIntroOpen ? null : (touchedItem || hoveredItem || focusedItem);
@@ -100,6 +198,7 @@ function updatePreview() {
     previewedItem?.classList.remove("is-previewed");
     next?.classList.add("is-previewed");
     previewedItem = next;
+    queueOrbitPulse();
 }
 
 function cancelHoverReset() {
@@ -219,6 +318,7 @@ function setAlbumIntro(open) {
         albumIntroPointer = null;
     }
     updatePreview();
+    queueOrbitPulse();
 }
 
 function scheduleAlbumIntroClose() {
@@ -307,10 +407,13 @@ function resetTouchGuide(visible) {
     touchGuide.classList.toggle("is-ready", visible);
 }
 
-function stopMusicIntro() {
+function stopMusicIntro(completed = false) {
     if (!orbit.classList.contains("is-introducing")) return;
     orbit.classList.remove("is-introducing");
+    if (completed) queueInitialLogo();
+    else cancelLogoAutoplay();
     if (music.hidden) return;
+    if (completed) queueOrbitPulse(0);
 
     clearTimeout(touchGuideTimer);
     touchGuideTimer = setTimeout(() => {
@@ -322,6 +425,7 @@ function stopMusicIntro() {
 function playMusicIntro() {
     setAlbumIntro(false);
     stopMusicIntro();
+    stopOrbitPulse();
     resetTouchGuide(reducedMusicMotion.matches);
     if (reducedMusicMotion.matches) return;
 
@@ -331,16 +435,19 @@ function playMusicIntro() {
 }
 
 orbit.addEventListener("animationend", (event) => {
-    if (event.animationName === "music-title-in") stopMusicIntro();
+    if (event.animationName === "music-title-in") stopMusicIntro(true);
 });
 window.addEventListener("pageshow", (event) => {
     if (event.persisted && detail.hidden) suppressRestoredHover = true;
+    if (event.persisted) restartOrbitRest();
 });
 window.addEventListener("pagehide", () => {
     stopMusicIntro();
     resetTouchGuide(!music.hidden);
     resetTrackPreview();
     setAlbumIntro(false);
+    orbitPointers.clear();
+    stopOrbitPulse();
 });
 reducedMusicMotion.addEventListener("change", () => {
     if (!reducedMusicMotion.matches) return;
@@ -362,7 +469,7 @@ function loadCover(image, placeholder, number, track, variant) {
     }
 
     image.onload = () => {
-        if (image.currentSrc && image.currentSrc !== image.src) return;
+        if (!image.srcset && image.currentSrc && image.currentSrc !== image.src) return;
 
         image.hidden = false;
         placeholder.hidden = true;
@@ -379,6 +486,12 @@ const creditGroups = [
     ["Mixed", "Mastered"],
     ["Artwork"],
 ];
+const creditCanvas = document.querySelector(".credit-spotlight");
+const spotlight = creditCanvas && typeof createCreditSpotlight === "function"
+    ? createCreditSpotlight(creditCanvas, creditGroups.flat().map((role) => role + " by 고대언"),
+        (target, x, y) => target?.closest("a, button, .album-heading, .album-intro, .preview, .editorial-symbol, .editorial-kicker, .editorial-page h2, .editorial-line, .editorial-copy p, .about-period")
+            || (!music.hidden && isInPreviewGap({ clientX: x, clientY: y })))
+    : null;
 const trackButtons = [];
 let routeIndex = null;
 let routePage = "";
@@ -423,13 +536,25 @@ function renderCredits(track) {
     }
 }
 
+const appleMusicLink = document.querySelector("#detail-apple-music");
+const youtubeLink = document.querySelector("#detail-youtube");
+for (const link of [appleMusicLink, youtubeLink]) {
+    link.addEventListener("pointerdown", (event) => {
+        if (event.pointerType === "touch") link.classList.add("is-pressed");
+    });
+    for (const event of ["pointerup", "pointercancel", "lostpointercapture"]) {
+        link.addEventListener(event, () => link.classList.remove("is-pressed"));
+    }
+}
+
 function renderRelease(track) {
     const date = track.released ? track.releaseDate : "";
     const duration = track.released ? track.duration : "";
     const url = track.released ? track.platforms?.["Apple Music"] : "";
     const release = document.querySelector("#detail-release");
     const runtime = document.querySelector("#detail-duration");
-    const link = document.querySelector("#detail-apple-music");
+    const link = appleMusicLink;
+    link.classList.remove("is-pressed");
 
     release.textContent = date?.replaceAll("-", ".") || "";
     release.dateTime = date || "";
@@ -444,7 +569,16 @@ function renderRelease(track) {
         link.removeAttribute("href");
     }
     link.hidden = !url;
-    document.querySelector("#detail-release-info").hidden = !date && !duration && !url;
+    const youtubeUrl = track.released ? track.platforms?.YouTube : null;
+    youtubeLink.classList.remove("is-pressed");
+    youtubeLink.hidden = !youtubeUrl;
+    if (youtubeUrl) {
+        youtubeLink.href = youtubeUrl;
+    } else {
+        youtubeLink.removeAttribute("href");
+    }
+
+    document.querySelector("#detail-release-info").hidden = !date && !duration && !url && !youtubeUrl;
 }
 
 function renderStoryLink(selector, index) {
@@ -465,7 +599,6 @@ function renderStoryLink(selector, index) {
 function renderBooklet(index) {
     const track = tracks[index];
     const number = trackNumber(index);
-    document.querySelector("#detail-count").textContent = number + " / " + tracks.length;
     document.querySelector("#detail-story").textContent = track.story;
     document.querySelector("#detail-catalog").textContent = track.catalog;
     detailTitle.textContent = track.title;
@@ -499,6 +632,10 @@ function resetTrackPreview() {
 }
 
 function showRoute(index, page, direction, animate, lyric, savedScroll, lyricNavigation, sharedLyric) {
+    if (detailDisc) {
+        detailDisc.classList.remove("is-fitted");
+        detailDisc.hidden = index === null || !tracks[index].released;
+    }
     const fromPage = routePage;
     const fromTrack = routeIndex !== null;
     const isMusic = index === null && !page;
@@ -509,24 +646,24 @@ function showRoute(index, page, direction, animate, lyric, savedScroll, lyricNav
     setAlbumIntro(false);
     stopMusicIntro();
     resetTouchGuide(isMusic);
-    detail.classList.remove("booklet-enter", "booklet-previous", "booklet-next", "booklet-lyric-route", "booklet-story-enter");
+    detail.classList.remove("booklet-enter", "booklet-previous", "booklet-next", "booklet-lyric-route", "booklet-story-enter", "booklet-shared-entry");
     music.classList.remove("route-fade-in");
-    about.classList.remove("route-fade-in");
     music.hidden = !isMusic;
     about.hidden = page !== "about";
     detail.hidden = index === null;
-    shop.hidden = page !== "shop";
+    if (shop) shop.hidden = page !== "shop";
     const activeMenu = page === "shop" ? shopMenu : page === "about" ? aboutMenu : musicMenu;
     document.title = page ? activeMenu.textContent + " — 고대언" : siteTitle;
     for (const menu of [musicMenu, aboutMenu, shopMenu]) {
+        if (!menu) continue;
         if (menu === activeMenu) menu.setAttribute("aria-current", "page");
         else menu.removeAttribute("aria-current");
     }
 
     if (index === null) {
         window.scrollTo({ top: 0, behavior: "instant" });
-        if (animate && page !== "shop" && (page || fromPage || (fromTrack && mobileTransition.matches))) {
-            (page ? about : music).classList.add("route-fade-in");
+        if (animate && isMusic && (fromPage || (fromTrack && mobileTransition.matches))) {
+            music.classList.add("route-fade-in");
         }
         if (page === "about") aboutTitle.focus({ preventScroll: true });
         if (page === "shop") shop.querySelector("h2").focus({ preventScroll: true });
@@ -542,17 +679,20 @@ function showRoute(index, page, direction, animate, lyric, savedScroll, lyricNav
                 if (direction) detail.classList.add("booklet-" + direction);
             }
         }
-        if (compactScreen.matches && !lyric && !Number.isFinite(savedScroll)) {
+        if (!lyric && !Number.isFinite(savedScroll)) {
             void detail.offsetWidth;
             detail.classList.add("booklet-story-enter");
         }
         detailTitle.focus({ preventScroll: true });
+        fitDetailDisc();
     }
+    spotlight?.setVisible(index === null);
 }
 
 function routeToHash({ initial = false, replayIntro = false, restoreScroll = false, lyricSource } = {}) {
     const { index, lyric } = readTrackRoute();
-    const page = ["#about", "#shop"].includes(location.hash) ? location.hash.slice(1) : "";
+    const page = location.hash === "#about" ? "about"
+        : location.hash === "#shop" && shop && shopMenu ? "shop" : "";
     if (requestedIndex === index && requestedLyric === lyric && requestedPage === page) {
         if (index === null && !page && replayIntro) {
             if (activePageTransition) replayIntroForRoute = true;
@@ -560,13 +700,16 @@ function routeToHash({ initial = false, replayIntro = false, restoreScroll = fal
         }
         return;
     }
+    stopOrbitPulse();
     requestedIndex = index;
     requestedPage = page;
     requestedLyric = lyric;
     const savedScroll = restoreScroll ? history.state?.lyricScroll : undefined;
     replayIntroForRoute = index === null && !page && replayIntro;
+    if (!replayIntroForRoute) resetLogoInteraction();
     const version = ++routeVersion;
     activePageTransition?.skipTransition();
+    resetDetailDiscMotion();
     document.querySelectorAll(".shared-booklet-cover, .shared-lyric-expression").forEach((element) =>
         element.classList.remove("shared-booklet-cover", "shared-lyric-expression"));
 
@@ -585,6 +728,7 @@ function routeToHash({ initial = false, replayIntro = false, restoreScroll = fal
     const sharedLyric = animate && lyricNavigation && Boolean(lyric) && supportsTransition;
     document.documentElement.classList.toggle("is-lyric-transition", sharedLyric);
     document.documentElement.classList.toggle("booklet-returning", shared && leaving);
+    document.documentElement.classList.toggle("is-booklet-transition", shared);
     const update = () => {
         if (version !== routeVersion) return;
         lyricConnections.clear();
@@ -592,6 +736,7 @@ function routeToHash({ initial = false, replayIntro = false, restoreScroll = fal
         else lyricConnections.prepareVisit(lyric, savedScroll);
         if (sharedLyric) lyricConnections.sharedExpression()?.classList.add("shared-lyric-expression");
         if (shared) {
+            if (entering) detail.classList.add("booklet-shared-entry");
             const destination = entering ? detailCover : trackButtons[previous].querySelector(".track-cover");
             destination.classList.add("shared-booklet-cover");
         }
@@ -601,7 +746,8 @@ function routeToHash({ initial = false, replayIntro = false, restoreScroll = fal
         document.querySelectorAll(".shared-booklet-cover, .shared-lyric-expression").forEach((element) =>
         element.classList.remove("shared-booklet-cover", "shared-lyric-expression"));
         activePageTransition = undefined;
-        document.documentElement.classList.remove("booklet-returning", "is-lyric-transition");
+        document.documentElement.classList.remove("booklet-returning", "is-lyric-transition", "is-booklet-transition");
+        if (index !== null) revealDetailDisc(version, shared || sharedLyric);
         if (index === null && !page) {
             if (previous !== null) {
                 restoringTrackFocus = true;
@@ -611,6 +757,8 @@ function routeToHash({ initial = false, replayIntro = false, restoreScroll = fal
             if (replayIntroForRoute) {
                 replayIntroForRoute = false;
                 playMusicIntro();
+            } else {
+                queueOrbitPulse();
             }
         } else if (lyric && !Number.isFinite(savedScroll)) {
             // Reveal the emphasis after the booklet transition has settled.
@@ -689,6 +837,10 @@ tracks.forEach((track, index) => {
     image.alt = "";
     image.loading = "eager";
     image.decoding = "async";
+    if (track.released) {
+        image.sizes = "(min-width: 1024px) 200px, 145px";
+        image.srcset = `images/albums/thumbnail/${track.cover} 600w, images/albums/detail/${track.cover} 1200w`;
+    }
     art.append(image, placeholder);
     loadCover(image, placeholder, number, track, "thumbnail");
 
@@ -727,7 +879,10 @@ tracks.forEach((track, index) => {
         status.textContent = "UNRELEASED";
         cover.append(status);
     }
-    button.append(cover);
+    const motion = document.createElement("span");
+    motion.className = "track-motion";
+    motion.append(cover);
+    button.append(motion);
     if (track.released) {
         const disc = document.createElement("span");
         disc.className = "track-disc";
@@ -748,52 +903,95 @@ const logoLink = document.querySelector(".artist-logo");
 const logoImage = logoLink.querySelector("img");
 const logoMessage = document.querySelector(".logo-message");
 const logoCanvas = document.querySelector(".logo-particles");
-const logoMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+const logoMotion = reducedMusicMotion;
 const logoPhrase = "With you, in every direction.";
 const logoPauseAt = "With you,".length;
+const logoTouchDevice = matchMedia("(hover: none) and (pointer: coarse)");
+const logoHeading = logoLink.parentElement;
+const headerMenu = document.querySelector("header nav");
 let logoTypingTimer;
 let logoTurnFrame;
 let logoParticleFrame;
-let logoHoverVersion = 0;
-let touchLogoTurn;
+let logoAutoplayTimer;
+let initialLogoPending = false;
+let logoActivation;
+let logoVersion = 0;
 
-function clearLogoParticles() {
+function fitLogoMessage() {
+    logoHeading.classList.remove("logo-message-below");
+    if (logoActivation !== "touch" && !compactScreen.matches) return;
+
+    const text = logoMessage.textContent;
+    logoMessage.textContent = logoPhrase;
+    const room = Math.min(headerMenu.getBoundingClientRect().left - 14, document.documentElement.clientWidth - 16);
+    logoHeading.classList.toggle("logo-message-below", logoMessage.getBoundingClientRect().right > room);
+    logoMessage.textContent = text;
+}
+
+function clearLogoMessage() {
     cancelAnimationFrame(logoParticleFrame);
     logoParticleFrame = undefined;
     logoCanvas.hidden = true;
+    logoMessage.classList.remove("is-dissolving");
+    logoMessage.textContent = "";
+}
+
+function cancelLogoAutoplay() {
+    clearTimeout(logoAutoplayTimer);
+    initialLogoPending = false;
+}
+
+function queueInitialLogo() {
+    if (!initialLogoPending) return;
+
+    initialLogoPending = false;
+    logoAutoplayTimer = setTimeout(() => {
+        if (!music.hidden && !document.hidden && logoTouchDevice.matches) startLogoInteraction("touch");
+    }, 500);
+}
+
+function resetLogoInteraction() {
+    cancelLogoAutoplay();
+    logoVersion += 1;
+    logoActivation = undefined;
+    clearTimeout(logoTypingTimer);
+    cancelAnimationFrame(logoTurnFrame);
+    logoLink.classList.remove("is-logo-active");
+    clearLogoMessage();
 }
 
 function dissolveLogoMessage() {
     const text = logoMessage.textContent;
-    if (!text || logoMotion.matches) {
-        logoMessage.textContent = "";
-        return;
-    }
-
     const context = logoCanvas.getContext("2d", { willReadFrequently: true });
-    if (!context) {
-        logoMessage.textContent = "";
+    if (!text || logoMotion.matches || !context || document.hidden) {
+        clearLogoMessage();
         return;
     }
 
     const style = getComputedStyle(logoMessage);
     const bounds = logoMessage.getBoundingClientRect();
-    const padding = 24;
+    const parent = logoHeading.getBoundingClientRect();
+    const padding = 14;
     const scale = 2;
-    const width = Math.ceil(bounds.width) + 2 * padding;
-    const height = Math.ceil(bounds.height) + 2 * padding;
-    logoCanvas.width = width * scale;
+    const left = Math.max(0, bounds.left - padding);
+    const top = Math.max(0, bounds.top - padding);
+    const width = Math.min(document.documentElement.clientWidth - left, Math.ceil(bounds.right - left) + padding);
+    const height = Math.ceil(bounds.bottom - top) + padding;
+    logoCanvas.width = Math.floor(width * scale);
     logoCanvas.height = height * scale;
-    logoCanvas.style.width = `${width}px`;
-    logoCanvas.style.height = `${height}px`;
-    logoCanvas.style.marginLeft = `-${padding}px`;
+    logoCanvas.style.width = (logoCanvas.width / scale) + "px";
+    logoCanvas.style.height = height + "px";
+    logoCanvas.style.left = (left - parent.left) + "px";
+    logoCanvas.style.top = (top - parent.top) + "px";
 
     context.scale(scale, scale);
     context.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
     context.fillStyle = style.color;
     const metrics = context.measureText(text);
-    const baseline = (bounds.height + metrics.fontBoundingBoxAscent - metrics.fontBoundingBoxDescent) / 2;
-    context.fillText(text, padding, padding + baseline);
+    const ascent = metrics.fontBoundingBoxAscent ?? parseFloat(style.fontSize) * .8;
+    const descent = metrics.fontBoundingBoxDescent ?? parseFloat(style.fontSize) * .2;
+    const baseline = bounds.top - top + (bounds.height + ascent - descent) / 2;
+    context.fillText(text, bounds.left - left, baseline);
 
     const pixels = context.getImageData(0, 0, logoCanvas.width, logoCanvas.height).data;
     const particles = [];
@@ -802,44 +1000,39 @@ function dissolveLogoMessage() {
             const alpha = pixels[(y * logoCanvas.width + x) * 4 + 3];
             if (alpha < 48) continue;
 
-            const px = (x + .5) / scale;
-            const py = (y + .5) / scale;
-            // Normalize the wide text bounds so the spread can also travel vertically.
-            const angle = Math.atan2(
-                (py - height / 2) / bounds.height,
-                (px - width / 2) / bounds.width,
-            );
+            // Each pixel starts at its own glyph position and drifts in an independent direction.
+            const angle = Math.random() * Math.PI * 2;
             const range = 5 + Math.random() * 7;
             particles.push({
-                x: px,
-                y: py,
+                x: (x + .5) / scale,
+                y: (y + .5) / scale,
                 size: .5 + Math.random(),
                 opacity: alpha / 255,
                 dx: Math.cos(angle) * range,
                 dy: Math.sin(angle) * range,
-                delay: .08 + Math.random() * .22,
             });
         }
     }
 
-    logoMessage.textContent = "";
-    if (!particles.length) return;
+    if (!particles.length) {
+        clearLogoMessage();
+        return;
+    }
 
-    logoCanvas.hidden = false;
-    const startedAt = performance.now();
+    let startedAt;
     function draw(time) {
+        startedAt ??= time;
         const progress = Math.min(1, (time - startedAt) / 1000);
-        if (progress >= 1 || logoMotion.matches) {
-            clearLogoParticles();
+        if (progress >= 1 || logoMotion.matches || document.hidden) {
+            clearLogoMessage();
             return;
         }
 
+        const distance = 1 - (1 - progress) ** 2;
         context.clearRect(0, 0, width, height);
         for (const particle of particles) {
-            const elapsed = Math.max(0, (progress - particle.delay) / (1 - particle.delay));
-            const distance = 1 - (1 - elapsed) ** 2;
-            const size = particle.size * (1 - .8 * elapsed);
-            context.globalAlpha = particle.opacity * (1 - elapsed) ** 1.5;
+            const size = particle.size * (1 - .8 * progress);
+            context.globalAlpha = particle.opacity * (1 - progress) ** 1.5;
             context.fillRect(
                 particle.x + particle.dx * distance - size / 2,
                 particle.y + particle.dy * distance - size / 2,
@@ -847,74 +1040,93 @@ function dissolveLogoMessage() {
                 size,
             );
         }
+        logoMessage.classList.add("is-dissolving");
+        logoCanvas.hidden = false;
         logoParticleFrame = requestAnimationFrame(draw);
     }
 
     logoParticleFrame = requestAnimationFrame(draw);
 }
 
-logoLink.addEventListener("pointerenter", (event) => {
-    if (event.pointerType !== "mouse") return;
+function endLogoInteraction() {
+    if (!logoActivation) return;
 
-    touchLogoTurn?.cancel();
-    logoImage.classList.remove("is-touch-logo-turned");
-    const version = ++logoHoverVersion;
+    logoVersion += 1;
+    logoActivation = undefined;
     clearTimeout(logoTypingTimer);
-    clearLogoParticles();
-    logoMessage.textContent = "";
+    cancelAnimationFrame(logoTurnFrame);
+    logoLink.classList.remove("is-logo-active");
+    dissolveLogoMessage();
+}
+
+function startLogoInteraction(input) {
+    cancelLogoAutoplay();
+    if (document.hidden || logoActivation === input) return;
+
+    const version = ++logoVersion;
+    logoActivation = input;
+    clearTimeout(logoTypingTimer);
+    cancelAnimationFrame(logoTurnFrame);
+    clearLogoMessage();
+    fitLogoMessage();
+    logoLink.classList.add("is-logo-active");
+
+    function holdTouchMessage() {
+        if (input === "touch") logoTypingTimer = setTimeout(endLogoInteraction, 3000);
+    }
 
     if (logoMotion.matches) {
         logoMessage.textContent = logoPhrase;
+        holdTouchMessage();
         return;
     }
 
     logoTurnFrame = requestAnimationFrame(async () => {
-        logoTurnFrame = undefined;
-        if (version !== logoHoverVersion) return;
+        if (version !== logoVersion) return;
 
-        const turn = logoImage.getAnimations().find(
-            (animation) => animation.transitionProperty === "--logo-angle",
-        );
+        const turn = logoImage.getAnimations?.().find((animation) => animation.transitionProperty === "--logo-angle");
         try {
             await turn?.finished;
         } catch {
             return;
         }
-        if (version !== logoHoverVersion) return;
+        if (version !== logoVersion) return;
 
         let length = 0;
         function typeNextCharacter() {
-            if (version !== logoHoverVersion) return;
+            if (version !== logoVersion) return;
 
             length += 1;
             logoMessage.textContent = logoPhrase.slice(0, length);
             if (length < logoPhrase.length) {
                 logoTypingTimer = setTimeout(typeNextCharacter, length === logoPauseAt ? 320 : 35);
+            } else {
+                holdTouchMessage();
             }
         }
 
         logoTypingTimer = setTimeout(typeNextCharacter, 50);
     });
-});
+}
 
+logoLink.addEventListener("pointerenter", (event) => {
+    if (event.pointerType === "mouse" && logoActivation !== "touch") startLogoInteraction("mouse");
+});
 logoLink.addEventListener("pointerleave", (event) => {
-    if (event.pointerType !== "mouse") return;
-
-    logoHoverVersion += 1;
-    clearTimeout(logoTypingTimer);
-    cancelAnimationFrame(logoTurnFrame);
-    dissolveLogoMessage();
+    if (event.pointerType === "mouse" && logoActivation === "mouse") endLogoInteraction();
 });
 
+window.addEventListener("resize", () => {
+    if (logoActivation) fitLogoMessage();
+    else if (logoParticleFrame !== undefined) clearLogoMessage();
+});
+document.fonts.ready.then(() => {
+    if (logoActivation) fitLogoMessage();
+});
+window.addEventListener("pagehide", resetLogoInteraction);
 document.addEventListener("visibilitychange", () => {
     document.documentElement.classList.toggle("is-page-hidden", document.hidden);
-    if (!document.hidden) return;
-
-    logoHoverVersion += 1;
-    clearTimeout(logoTypingTimer);
-    cancelAnimationFrame(logoTurnFrame);
-    clearLogoParticles();
-    logoMessage.textContent = "";
+    if (document.hidden) resetLogoInteraction();
 });
 
 function returnToMusic(event) {
@@ -931,14 +1143,8 @@ function returnToMusic(event) {
 function restartMusicFromLogo(event) {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
-    if (compactScreen.matches && isTouchActivation(event) && !logoMotion.matches
-        && touchLogoTurn?.playState !== "running") {
-        const angle = logoImage.classList.toggle("is-touch-logo-turned") ? 0 : 180;
-        touchLogoTurn = logoImage.animate(
-            [{ transform: `rotate(${angle}deg)` }, { transform: `rotate(${angle + 180}deg)` }],
-            { duration: 400, easing: "cubic-bezier(.3, .8, .35, 1)" },
-        );
-    }
+    cancelLogoAutoplay();
+    if (isTouchActivation(event)) startLogoInteraction("touch");
     if (requestedIndex === null && !requestedPage) {
         resetTrackPreview();
         window.scrollTo({ top: 0, behavior: "instant" });
@@ -948,12 +1154,8 @@ function restartMusicFromLogo(event) {
     }
 }
 
-logoMotion.addEventListener("change", () => {
-    if (!logoMotion.matches) return;
-    touchLogoTurn?.cancel();
-    logoImage.classList.remove("is-touch-logo-turned");
-});
-for (const menu of [aboutMenu, shopMenu]) menu.addEventListener("click", (event) => {
+logoMotion.addEventListener("change", resetLogoInteraction);
+for (const menu of [aboutMenu, shopMenu]) menu?.addEventListener("click", (event) => {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
     navigateTo(menu.hash);
@@ -976,6 +1178,65 @@ tracks.forEach((track, index) => {
 const credits = detail.querySelector("#detail-credits");
 const lyricsSection = detail.querySelector("#detail-lyrics-section");
 const bookletSpread = detail.querySelector(".booklet-spread");
+const detailArtwork = detail.querySelector(".booklet-artwork");
+const detailDisc = detailArtwork.querySelector(".detail-disc");
+let detailDiscReady = false;
+
+function fitDetailDisc() {
+    if (compactScreen.matches || detail.hidden) return;
+
+    const cover = detailArtwork.getBoundingClientRect();
+    credits.style.setProperty("--detail-cover-height", cover.height + "px");
+    if (!detailDisc || detailDisc.hidden) return;
+
+    const boundary = credits.hidden ? bookletSpread.getBoundingClientRect().right : credits.getBoundingClientRect().left;
+    const exposure = Math.min(cover.width * .45, boundary - cover.right - 12);
+    detailDisc.classList.toggle("is-fitted", exposure >= cover.width * .12);
+    detailDisc.style.setProperty("--detail-disc-exposure", Math.max(0, exposure) + "px");
+    syncDetailDiscVisibility();
+}
+
+function resetDetailDiscMotion() {
+    detailDiscReady = false;
+    detailDisc?.classList.remove("is-revealed", "is-in-view");
+}
+
+function syncDetailDiscVisibility() {
+    if (!detailDisc || detailDisc.hidden || detail.hidden || compactScreen.matches) return;
+
+    const cover = detailArtwork.getBoundingClientRect();
+    const viewport = window.visualViewport;
+    const viewportTop = viewport?.offsetTop ?? 0;
+    const inView = cover.bottom > viewportTop && cover.top < viewportTop + (viewport?.height ?? innerHeight);
+    detailDisc.classList.toggle("is-in-view", detailDiscReady && inView);
+    if (detailDiscReady && inView && detailDisc.classList.contains("is-fitted")
+        && !detailDisc.classList.contains("is-revealed")) {
+        void detailDisc.offsetWidth;
+        detailDisc.classList.add("is-revealed");
+    }
+}
+
+async function revealDetailDisc(version, usedViewTransition) {
+    if (!detailDisc || detailDisc.hidden) return;
+
+    if (!usedViewTransition) {
+        const animations = detail.getAnimations({ subtree: true }).filter(({ animationName }) =>
+            animationName === "booklet-copy-in" || animationName === "lyric-route-in");
+        await Promise.allSettled(animations.map(({ finished }) => finished));
+    }
+    if (version !== routeVersion) return;
+
+    detailDiscReady = true;
+    fitDetailDisc();
+}
+
+const discResize = new ResizeObserver(fitDetailDisc);
+discResize.observe(bookletSpread);
+discResize.observe(detailArtwork);
+const discVisibility = new IntersectionObserver(syncDetailDiscVisibility);
+discVisibility.observe(detailArtwork);
+window.addEventListener("resize", fitDetailDisc);
+
 function arrangeBooklet() {
     if (compactScreen.matches) lyricsSection.after(credits);
     else bookletSpread.append(credits);
@@ -1043,3 +1304,7 @@ routeToHash({
     replayIntro: navigationType !== "back_forward",
     restoreScroll: navigationType === "back_forward",
 });
+if (navigationType !== "back_forward" && !requestedPage && requestedIndex === null && logoTouchDevice.matches) {
+    initialLogoPending = true;
+    if (logoMotion.matches) queueInitialLogo();
+}
