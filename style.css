@@ -57,6 +57,48 @@ body {
     color-scheme: dark;
 }
 
+.shop {
+    display: grid;
+    place-items: center;
+    min-height: 100svh;
+    min-height: 100dvh;
+    padding: max(84px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right))
+        max(84px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left));
+    text-align: center;
+    background: #000000;
+}
+
+.shop p {
+    margin: 0;
+    color: #999999;
+    font-size: 13px;
+}
+
+.shop h2 {
+    margin: 12px 0 0;
+    font-size: clamp(26px, 5vw, 38px);
+    font-weight: 500;
+}
+
+.shop h2:focus {
+    outline: none;
+}
+
+.shop > div::after {
+    content: "";
+    display: block;
+    width: 20px;
+    height: 1px;
+    margin: 20px auto 0;
+    background: var(--accent-color);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .shop:not([hidden]) > div {
+        animation: music-heading-in 1000ms var(--motion-ease) both;
+    }
+}
+
 .about {
     display: grid;
     place-items: center;
@@ -560,7 +602,7 @@ button {
     transition-delay: var(--motion-disc-delay);
 }
 
-:is(.track-disc, .booklet-disc)::before {
+.track-disc::before {
     content: "";
     position: absolute;
     inset: 0;
@@ -577,14 +619,11 @@ button {
             #a3e4df 270deg, #d2e8aa 285deg, #fdebab 300deg, #eda9d0 319deg,
             #f8fbff 344deg, #dee1e8);
     mask-image: radial-gradient(circle closest-side, transparent 27.25%, #000 27.5% 99%, transparent 100%);
-}
-
-.track-disc::before {
     animation: disc-spin 6s linear infinite;
 }
 
 /* A 15 mm spindle hole on a 120 mm disc is 12.5% of its diameter. */
-:is(.track-disc, .booklet-disc)::after {
+.track-disc::after {
     content: "";
     position: absolute;
     inset: 0;
@@ -791,10 +830,6 @@ button {
 
 .booklet-artwork {
     width: min(460px, 100%);
-}
-
-.booklet-disc {
-    display: none;
 }
 
 .booklet-artwork.is-released,
@@ -1006,6 +1041,10 @@ button {
     transition: transform 300ms ease-out, background-color 300ms ease-out;
 }
 
+.booklet-index-dot > span {
+    display: none;
+}
+
 .booklet-index-dot:is(:focus-visible, :active, [aria-current="page"])::before {
     background: var(--accent-color);
     transform: scale(1.7);
@@ -1037,7 +1076,11 @@ button {
     }
 
     header {
-        padding: calc(8px + env(safe-area-inset-top)) var(--mobile-right) 8px var(--mobile-left);
+        --mobile-logo-size: clamp(74px, 15vw, 96px);
+        --mobile-header-padding: calc(8px + (var(--mobile-logo-size) + 6px - 44px) / 2);
+        padding: calc(var(--mobile-header-padding) + env(safe-area-inset-top)) var(--mobile-right)
+            var(--mobile-header-padding) var(--mobile-left);
+        pointer-events: none;
     }
 
     .artist-logo,
@@ -1046,12 +1089,11 @@ button {
         align-items: center;
         justify-content: center;
         min-height: 44px;
+        pointer-events: auto;
     }
 
     .artist-logo {
-        --mobile-logo-size: clamp(74px, 15vw, 96px);
         width: var(--mobile-logo-size);
-        min-height: calc(var(--mobile-logo-size) + 6px);
     }
 
     .artist-logo img.is-touch-logo-turned {
@@ -1099,14 +1141,15 @@ button {
     }
 
     .is-previewed .track-cover {
-        transform: scale(1.45);
+        transform: scale(var(--mobile-cover-scale, 1.45));
     }
 
     .mobile-story-number {
+        --number-distance: 15cqi;
         display: block;
         position: absolute;
-        top: calc(50% - 15cqi * cos(var(--track-angle)));
-        left: calc(50% + 15cqi * sin(var(--track-angle)));
+        top: calc(50% - var(--number-distance) * cos(var(--track-angle)));
+        left: calc(50% + var(--number-distance) * sin(var(--track-angle)));
         transform: translate(-50%, -50%);
         color: #888888;
         font-size: clamp(10px, 2.6cqi, 11px);
@@ -1116,6 +1159,7 @@ button {
     }
 
     .is-previewed .mobile-story-number {
+        --number-distance: var(--selected-number-distance, 15cqi);
         color: var(--accent-color);
     }
 
@@ -1150,7 +1194,7 @@ button {
     }
 
     .track-disc {
-        --disc-diameter: 1.25;
+        --disc-diameter: var(--mobile-disc-diameter, 1.25);
     }
 
     .track-disc::before {
@@ -1188,9 +1232,8 @@ button {
     .detail {
         width: auto;
         margin-inline: var(--mobile-left) var(--mobile-right);
-        padding-block: calc(118px + env(safe-area-inset-top)) calc(48px + env(safe-area-inset-bottom));
+        padding-block: calc(90px + env(safe-area-inset-top)) calc(48px + env(safe-area-inset-bottom));
         background: #000000;
-        container-type: inline-size;
     }
 
     .detail h2 {
@@ -1198,98 +1241,111 @@ button {
         overflow-wrap: anywhere;
     }
 
-    .booklet-spread {
-        grid-template-columns: minmax(0, 1fr);
-        gap: 24px;
-    }
-
-    .booklet-artwork {
-        position: relative;
-        isolation: isolate;
-        width: 100%;
-    }
-
-    .booklet-artwork.is-released,
-    .booklet-release {
-        width: calc(100% / 1.5);
-    }
-
-    .booklet-disc:not([hidden]) {
-        position: absolute;
-        z-index: -1;
-        inset: 0;
-        display: block;
-        pointer-events: none;
-        transform: translateX(50%);
-    }
-
-    .booklet-lyrics {
-        width: 100%;
+    #detail-count {
+        display: none;
     }
 
     .booklet-credits {
-        font-size: 12px;
+        margin-top: 40px;
+    }
+
+    .detail .booklet-apple-link:not([hidden]) {
+        --apple-link-motion: 400ms;
+        display: flex;
+        justify-content: center;
+        width: 100%;
+        min-height: 44px;
+        border: 1px solid #444444;
+        border-radius: 3px;
+        transition: color 400ms var(--motion-ease), border-color 400ms var(--motion-ease);
+    }
+
+    .detail .booklet-apple-link:is(:focus-visible, :active):not([hidden]) {
+        color: var(--accent-color);
+        border-color: var(--accent-color);
+    }
+
+    .booklet-spread {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .booklet-artwork,
+    .booklet-artwork.is-released,
+    .booklet-release {
+        width: 100%;
     }
 
     .booklet-index-orbit {
-        width: 104px;
+        width: 116px;
     }
 
     .booklet-index-dot {
-        width: 30px;
-        height: 30px;
+        width: 34px;
+        height: 34px;
+    }
+
+    .booklet-index-dot::before {
+        grid-area: 1 / 1;
+        width: 21px;
+        height: 21px;
+        background: #444444;
+    }
+
+    .booklet-index-dot > span {
+        display: block;
+        grid-area: 1 / 1;
+        z-index: 1;
+        color: #dddddd;
+        font-size: 10px;
+        font-weight: 500;
+        line-height: 1;
+        pointer-events: none;
+    }
+
+    .booklet-index-dot:is(:focus-visible, :active, [aria-current="page"])::before {
+        transform: scale(1.35);
+    }
+
+    .booklet-index-dot:is(:focus-visible, :active, [aria-current="page"]) > span {
+        color: #000000;
+    }
+
+    header nav a:active {
+        color: var(--accent-color);
     }
 }
 
 @media (max-width: 1023px) and (prefers-reduced-motion: no-preference) {
-    .booklet-disc:not([hidden], .is-revealed) {
-        transform: translateX(0);
+    .mobile-story-number {
+        transition: top 900ms var(--motion-ease), left 900ms var(--motion-ease), color 900ms var(--motion-ease);
     }
 
-    .booklet-disc.is-revealed {
-        transition: transform 1400ms var(--motion-ease) 400ms;
+    .is-previewed .mobile-story-number {
+        transition-duration: 650ms;
     }
 
-    .booklet-disc.is-revealed::before {
-        animation: disc-spin 6s linear 400ms infinite;
-        animation-play-state: paused;
+    .booklet-story-enter #detail-story {
+        animation: mobile-story-in 1500ms var(--motion-ease) 250ms both;
     }
 
-    :root:not(.is-page-hidden) .booklet-disc.is-revealed.is-in-view::before {
-        animation-play-state: running;
+    .booklet-story-enter.booklet-enter:not(.booklet-next, .booklet-previous) .booklet-heading {
+        animation: none;
+    }
+
+    .booklet-story-enter.booklet-enter:not(.booklet-next, .booklet-previous) :is(#detail-catalog, #detail-title) {
+        animation: booklet-copy-in 420ms var(--motion-ease) 650ms both;
+    }
+
+    @keyframes mobile-story-in {
+        0% { opacity: 0; transform: translateY(6px); color: var(--accent-color); }
+        45% { opacity: 1; transform: translateY(0); color: var(--accent-color); }
+        100% { opacity: 1; transform: translateY(0); color: #aaaaaa; }
     }
 }
 
-@container (min-width: 342px) {
-    @media (max-width: 1023px) {
-        .booklet-spread {
-            --package-gap: 8px;
-            --booklet-cover-size: calc((100cqi - var(--package-gap)) * .4);
-            grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-            gap: var(--package-gap);
-        }
-
-        .booklet-spread :is(.booklet-artwork, .booklet-artwork.is-released, .booklet-release) {
-            width: var(--booklet-cover-size);
-        }
-
-        .booklet-credits:not([hidden]) {
-            display: grid;
-            grid-template-rows: auto 1fr;
-            min-height: var(--booklet-cover-size);
-            font-size: clamp(10px, 2.7cqi, 12px);
-            line-height: clamp(10.8px, 3.1cqi, 17px);
-        }
-
-        .booklet-credits h3 {
-            margin-bottom: 2px;
-            font-size: inherit;
-        }
-
-        #credit-groups {
-            align-content: space-between;
-            gap: 1px;
-        }
+@media (max-width: 1023px) and (prefers-reduced-motion: reduce) {
+    .detail .booklet-apple-link:not([hidden]) {
+        transition: none;
     }
 }
 
@@ -1327,7 +1383,7 @@ button {
 @media (hover: none) and (pointer: coarse) {
     .touch-guide.is-ready {
         position: absolute;
-        top: calc(105% + 18px);
+        top: calc(105% + clamp(42px, 9svh, 48px));
         inset-inline: 0;
         display: grid;
         justify-items: center;

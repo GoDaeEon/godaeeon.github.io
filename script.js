@@ -62,6 +62,8 @@ const aboutTitle = about.querySelector("h2");
 about.querySelector(".about-copy").append(...Array.from(albumIntroPanel.children, (paragraph) => paragraph.cloneNode(true)));
 const musicMenu = document.querySelector('header nav a[href="#music"]');
 const aboutMenu = document.querySelector('header nav a[href="#about"]');
+const shop = document.querySelector("#shop");
+const shopMenu = document.querySelector('header nav a[href="#shop"]');
 const siteTitle = document.title;
 const compactScreen = matchMedia("(width < 1024px)");
 const mobileTransition = matchMedia("(width < 1024px), (hover: none) and (pointer: coarse)");
@@ -71,12 +73,6 @@ const baseAngles = Object.freeze(tracks.map((_, index) => (index + .5) * baseGap
 const detail = document.querySelector("#track-detail");
 const detailTitle = document.querySelector("#detail-title");
 const detailImage = document.querySelector("#detail-image");
-const bookletDisc = detail.querySelector(".booklet-disc");
-let bookletDiscVisit = 0;
-const bookletDiscObserver = new IntersectionObserver(([entry]) => {
-    bookletDisc.classList.toggle("is-in-view", entry.isIntersecting && entry.intersectionRatio > 0);
-});
-bookletDiscObserver.observe(bookletDisc.parentElement);
 const detailPreviewImage = document.querySelector("#detail-preview-image");
 const detailNumber = document.querySelector("#detail-number");
 let hoveredItem = null;
@@ -385,9 +381,9 @@ const creditGroups = [
 ];
 const trackButtons = [];
 let routeIndex = null;
-let routeAbout = false;
+let routePage = "";
 let requestedIndex;
-let requestedAbout;
+let requestedPage;
 let requestedLyric;
 let activePageTransition;
 let routeVersion = 0;
@@ -502,36 +498,38 @@ function resetTrackPreview() {
     updatePreview();
 }
 
-function showRoute(index, isAbout, direction, animate, lyric, savedScroll, lyricNavigation, sharedLyric) {
-    const discVisit = ++bookletDiscVisit;
-    bookletDisc.classList.remove("is-revealed");
-    bookletDisc.hidden = index === null || !tracks[index].released;
-    const fromAbout = routeAbout;
+function showRoute(index, page, direction, animate, lyric, savedScroll, lyricNavigation, sharedLyric) {
+    const fromPage = routePage;
     const fromTrack = routeIndex !== null;
-    const isMusic = index === null && !isAbout;
-    suppressRestoredHover = isMusic && (fromTrack || fromAbout);
+    const isMusic = index === null && !page;
+    suppressRestoredHover = isMusic && (fromTrack || fromPage);
     routeIndex = index;
-    routeAbout = isAbout;
+    routePage = page;
     resetTrackPreview();
     setAlbumIntro(false);
     stopMusicIntro();
     resetTouchGuide(isMusic);
-    detail.classList.remove("booklet-enter", "booklet-previous", "booklet-next", "booklet-lyric-route");
+    detail.classList.remove("booklet-enter", "booklet-previous", "booklet-next", "booklet-lyric-route", "booklet-story-enter");
     music.classList.remove("route-fade-in");
     about.classList.remove("route-fade-in");
     music.hidden = !isMusic;
-    about.hidden = !isAbout;
+    about.hidden = page !== "about";
     detail.hidden = index === null;
-    document.title = isAbout ? "About — 고대언" : siteTitle;
-    (isAbout ? musicMenu : aboutMenu).removeAttribute("aria-current");
-    (isAbout ? aboutMenu : musicMenu).setAttribute("aria-current", "page");
+    shop.hidden = page !== "shop";
+    const activeMenu = page === "shop" ? shopMenu : page === "about" ? aboutMenu : musicMenu;
+    document.title = page ? activeMenu.textContent + " — 고대언" : siteTitle;
+    for (const menu of [musicMenu, aboutMenu, shopMenu]) {
+        if (menu === activeMenu) menu.setAttribute("aria-current", "page");
+        else menu.removeAttribute("aria-current");
+    }
 
     if (index === null) {
         window.scrollTo({ top: 0, behavior: "instant" });
-        if (animate && (isAbout || fromAbout || (fromTrack && mobileTransition.matches))) {
-            (isAbout ? about : music).classList.add("route-fade-in");
+        if (animate && page !== "shop" && (page || fromPage || (fromTrack && mobileTransition.matches))) {
+            (page ? about : music).classList.add("route-fade-in");
         }
-        if (isAbout) aboutTitle.focus({ preventScroll: true });
+        if (page === "about") aboutTitle.focus({ preventScroll: true });
+        if (page === "shop") shop.querySelector("h2").focus({ preventScroll: true });
     } else {
         renderBooklet(index);
         if (!lyricConnections.prepareVisit(lyric, savedScroll)) window.scrollTo({ top: 0, behavior: "instant" });
@@ -544,44 +542,39 @@ function showRoute(index, isAbout, direction, animate, lyric, savedScroll, lyric
                 if (direction) detail.classList.add("booklet-" + direction);
             }
         }
-        detailTitle.focus({ preventScroll: true });
-        if (!bookletDisc.hidden) {
-            const entrance = detail.getAnimations({ subtree: true }).filter((animation) =>
-                animation.animationName === "booklet-copy-in" || animation.animationName === "lyric-route-in");
-            Promise.allSettled(entrance.map((animation) => animation.finished)).then(() => {
-                if (discVisit !== bookletDiscVisit) return;
-                void bookletDisc.offsetWidth;
-                bookletDisc.classList.add("is-revealed");
-            });
+        if (compactScreen.matches && !lyric && !Number.isFinite(savedScroll)) {
+            void detail.offsetWidth;
+            detail.classList.add("booklet-story-enter");
         }
+        detailTitle.focus({ preventScroll: true });
     }
 }
 
 function routeToHash({ initial = false, replayIntro = false, restoreScroll = false, lyricSource } = {}) {
     const { index, lyric } = readTrackRoute();
-    const isAbout = location.hash === "#about";
-    if (requestedIndex === index && requestedLyric === lyric && requestedAbout === isAbout) {
-        if (index === null && !isAbout && replayIntro) {
+    const page = ["#about", "#shop"].includes(location.hash) ? location.hash.slice(1) : "";
+    if (requestedIndex === index && requestedLyric === lyric && requestedPage === page) {
+        if (index === null && !page && replayIntro) {
             if (activePageTransition) replayIntroForRoute = true;
             else playMusicIntro();
         }
         return;
     }
     requestedIndex = index;
-    requestedAbout = isAbout;
+    requestedPage = page;
     requestedLyric = lyric;
     const savedScroll = restoreScroll ? history.state?.lyricScroll : undefined;
-    replayIntroForRoute = index === null && !isAbout && replayIntro;
+    replayIntroForRoute = index === null && !page && replayIntro;
     const version = ++routeVersion;
     activePageTransition?.skipTransition();
     document.querySelectorAll(".shared-booklet-cover, .shared-lyric-expression").forEach((element) =>
         element.classList.remove("shared-booklet-cover", "shared-lyric-expression"));
 
     const previous = routeIndex;
-    const previousAbout = routeAbout;
+    const previousPage = routePage;
     const detailCover = document.querySelector("#detail-cover");
-    const entering = previous === null && !previousAbout && index !== null;
-    const leaving = previous !== null && index === null && !isAbout;
+    const entering = previous === null && !previousPage && index !== null;
+    const leaving = previous !== null && index === null && !page;
     const direction = previous !== null && index !== null && previous !== index
         ? (index === (previous + tracks.length - 1) % tracks.length ? "previous" : "next")
         : "";
@@ -595,7 +588,7 @@ function routeToHash({ initial = false, replayIntro = false, restoreScroll = fal
     const update = () => {
         if (version !== routeVersion) return;
         lyricConnections.clear();
-        if (index !== previous || isAbout !== previousAbout || initial) showRoute(index, isAbout, direction, animate, lyric, savedScroll, lyricNavigation, sharedLyric);
+        if (index !== previous || page !== previousPage || initial) showRoute(index, page, direction, animate, lyric, savedScroll, lyricNavigation, sharedLyric);
         else lyricConnections.prepareVisit(lyric, savedScroll);
         if (sharedLyric) lyricConnections.sharedExpression()?.classList.add("shared-lyric-expression");
         if (shared) {
@@ -609,7 +602,7 @@ function routeToHash({ initial = false, replayIntro = false, restoreScroll = fal
         element.classList.remove("shared-booklet-cover", "shared-lyric-expression"));
         activePageTransition = undefined;
         document.documentElement.classList.remove("booklet-returning", "is-lyric-transition");
-        if (index === null && !isAbout) {
+        if (index === null && !page) {
             if (previous !== null) {
                 restoringTrackFocus = true;
                 trackButtons[previous].focus({ preventScroll: true });
@@ -928,7 +921,7 @@ function returnToMusic(event) {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
     replayIntroForRoute = false;
-    if (requestedIndex === null && !requestedAbout) {
+    if (requestedIndex === null && !requestedPage) {
         window.scrollTo({ top: 0, behavior: "instant" });
     } else {
         navigateTo("#music");
@@ -946,7 +939,7 @@ function restartMusicFromLogo(event) {
             { duration: 400, easing: "cubic-bezier(.3, .8, .35, 1)" },
         );
     }
-    if (requestedIndex === null && !requestedAbout) {
+    if (requestedIndex === null && !requestedPage) {
         resetTrackPreview();
         window.scrollTo({ top: 0, behavior: "instant" });
         routeToHash({ replayIntro: true });
@@ -960,10 +953,10 @@ logoMotion.addEventListener("change", () => {
     touchLogoTurn?.cancel();
     logoImage.classList.remove("is-touch-logo-turned");
 });
-aboutMenu.addEventListener("click", (event) => {
+for (const menu of [aboutMenu, shopMenu]) menu.addEventListener("click", (event) => {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
-    navigateTo("#about");
+    navigateTo(menu.hash);
 });
 
 const miniOrbit = document.querySelector(".booklet-index-orbit");
@@ -973,8 +966,61 @@ tracks.forEach((track, index) => {
     dot.href = trackHash(index);
     dot.setAttribute("aria-label", trackNumber(index) + "번 트랙 " + track.title);
     dot.style.setProperty("--track-angle", `${baseAngles[index]}deg`);
+    const label = document.createElement("span");
+    label.setAttribute("aria-hidden", "true");
+    label.textContent = String(index + 1);
+    dot.append(label);
     miniOrbit.append(dot);
 });
+
+const credits = detail.querySelector("#detail-credits");
+const lyricsSection = detail.querySelector("#detail-lyrics-section");
+const bookletSpread = detail.querySelector(".booklet-spread");
+function arrangeBooklet() {
+    if (compactScreen.matches) lyricsSection.after(credits);
+    else bookletSpread.append(credits);
+}
+compactScreen.addEventListener("change", arrangeBooklet);
+arrangeBooklet();
+
+function fitMobileStoryNumbers() {
+    if (!compactScreen.matches || !orbit.offsetWidth) return;
+
+    const bounds = orbit.getBoundingClientRect();
+    const screenWidth = document.documentElement.clientWidth;
+    trackButtons.forEach((button, index) => {
+        const item = button.parentElement;
+        const label = item.querySelector(".mobile-story-number");
+        const angle = baseAngles[index] * Math.PI / 180;
+        const x = Math.sin(angle);
+        const ax = Math.abs(x);
+        const ay = Math.abs(Math.cos(angle));
+        const center = bounds.left + bounds.width * (.5 + .4 * x);
+        const halfWidth = label.offsetWidth / 2;
+        const padX = halfWidth + 4;
+        const padY = label.offsetHeight / 2 + 4;
+        const size = button.offsetWidth;
+        const space = (x > 0 ? screenWidth - center : center) - halfWidth - 8;
+        const limit = space / ax;
+        const scale = Math.min(1.45, Math.max(1, 2 * Math.max(limit * ax - padX, limit * ay - padY) / size));
+        const halfCover = size * scale / 2;
+        let distance = Math.min((halfCover + padX) / ax, (halfCover + padY) / ay);
+        const disc = item.querySelector(".track-disc");
+        if (disc && getComputedStyle(disc).display !== "none" && x > 0) {
+            const diameter = Math.min(size * 1.25, Math.max(limit * ax - padX, 2 * (limit * ay - padY)));
+            distance = Math.max(distance, Math.min((diameter + padX) / ax, (diameter / 2 + padY) / ay));
+            item.style.setProperty("--mobile-disc-diameter", String(diameter / size));
+        } else {
+            item.style.removeProperty("--mobile-disc-diameter");
+        }
+        item.style.setProperty("--mobile-cover-scale", String(scale));
+        item.style.setProperty("--selected-number-distance", `${Math.min(limit, Math.max(bounds.width * .15, distance))}px`);
+    });
+}
+new ResizeObserver(fitMobileStoryNumbers).observe(orbit);
+window.addEventListener("resize", fitMobileStoryNumbers);
+document.fonts.ready.then(fitMobileStoryNumbers);
+
 for (const link of document.querySelectorAll('a[href="#music"]')) {
     link.addEventListener("click", link === logoLink ? restartMusicFromLogo : returnToMusic);
 }
